@@ -31,3 +31,5 @@
 - ⑥ .env 파일 생성 및 API Key 환경변수 설정
 - ⑦ .gitignore에 .env, .venv 등록
 - ⑧ Claude API 연결 테스트
+
+- 추가 문구 
