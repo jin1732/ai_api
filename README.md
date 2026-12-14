@@ -23,12 +23,11 @@
 
 >## 2. 사전 준비: 개발 환경 구성 
 
-- Git Integration: git status, git diff
-- AI Automation: Commit Message / PR 자동 생성
-- Prompt Engineering: Commit / PR 프롬프트 설계
-- Output Validation: 결과 형식 및 길이 검증
-- Security: Safe Mode 및 민감정보 보호
-- API Parameters: Model, Temperature, Max Tokens
-- API Request: Commit / PR 각각 1회 호출 권장
-- Repository: GitHub
-- Documentation: README.md
+- ① Anthropic Console 계정 준비
+- ② Anthropic API Key 발급
+- ③ Python 가상환경(.venv) 구성
+- ④ requirements.txt 작성
+- ⑤ Anthropic Python SDK 설치
+- ⑥ .env 파일 생성 및 API Key 환경변수 설정
+- ⑦ .gitignore에 .env, .venv 등록
+- ⑧ Claude API 연결 테스트
