@@ -33,7 +33,6 @@ def generate_text(prompt, model="claude-sonnet-4", max_tokens=1024, temperature=
     response = client.messages.create(
         model=model,
         max_tokens=max_tokens,
-        temperature=temperature,
         messages=[
             {
                 "role": "user",
