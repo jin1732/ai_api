@@ -136,3 +136,34 @@ htmlcov/
 ((.venv) ) son1732321732@c4r2s8 ai_api % python -c "from dotenv import load_dotenv; import os; load_dotenv(); print('API Key 설정됨' if os.getenv('ANTHROPIC_API_KEY') else 'API Key 없음')"
 API Key 설정됨
 ```
+
+<br><br>
+
+>## 3. 프로젝트 구조 확인
+
+```zsh
+ai_api/
+├── .env
+├── .env.example
+├── .gitignore
+├── .venv/
+├── ai_client.py
+├── git_utils.py
+├── main.py
+├── prompt.py
+├── validator.py
+├── requirements.txt
+└── README.md
+```
+#### 파일 또는 폴더	용도
+- **.env** : Anthropic API Key 저장
+- **.env.example** : 환경변수 설정 예시 제공
+- **.gitignore** : Git에서 제외할 파일 및 폴더 지정
+- **.venv**	: Python 가상환경 관리
+- **requirements.txt** : 프로젝트에 필요한 Python 패키지 목록 관리
+- **main.py** : 프로그램 실행 및 전체 기능 제어
+- **ai_client.py** : Claude API 연결 및 응답 처리
+- **git_utils.py** : Git 변경 사항 수집 및 분석
+- **prompt.py** : AI에게 전달할 프롬프트 작성 및 관리
+- **validator.py** : AI가 생성한 커밋 메시지와 PR 설명 검증
+- **README.md** : 프로젝트 소개 및 설치·실행 방법 안내
