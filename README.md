@@ -176,15 +176,12 @@ ai_api/
 ##### Git 저장소에서 커밋되지 않은 변경 사항을 수집하여 AI가 Commit 메시지와 Pull Request 설명을 생성할 수 있도록 데이터를 준비합니다.
 
 - **git_utils.py** : Git 변경 상태 및 파일 내용 수집
-
-**구현 기능:**
 - subprocess를 이용한 Git 명령어 실행
-- **파일 이름 수집** (미추적 파일 목록 조회)
-- **파일 내용 수집** (미추적 파일의 실제 내용 읽기)
-- **Git 변경 상태 수집** (`git status --short` 명령어 사용, 수정(M), 추가(A), 삭제(D), 미추적(??) 표시)
-- **추적 파일 변경 내용 수집** (`git diff HEAD` 명령어 사용하여 마지막 커밋 이후 추적 중인 파일의 추가·수정·삭제 내용 수집)
-- **미추적 파일 수집** (`git ls-files --others --exclude-standard` 명령어 사용)
-- **전체 변경 정보 통합** (상태, 차이, 미추적 파일을 하나의 딕셔너리로 반환)
+- git status --short를 이용한 변경 파일 상태 확인
+- git diff HEAD를 이용한 추적 파일의 변경 내용 수집
+- git ls-files --others --exclude-standard를 이용한 미추적 파일 검색
+- 미추적 파일의 이름과 내용 수집
+- 수집한 변경 정보를 하나의 딕셔너리로 통합
 
 ```python
 import subprocess
