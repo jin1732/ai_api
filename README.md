@@ -286,20 +286,6 @@ index 0669654..eb6c2be 100644
 +++ b/README.md
 @@ -167,4 +167,209 @@ ai_api/
  └── README.md             # 프로젝트 소개 및 설치·실행 방법 안내
- ```
- 
-+<br><br>
-+
-+>## 4. Git Integration
-+
-+#### 구현 목적
-+Git 저장소에서 커밋되지 않은 변경 사항을 수집하여 AI가 Commit 메시지와 Pull Request 설명을 생성할 수 있도록 데이터를 준비합니다.
-+
-+#### 구현 기능
-+- subprocess를 이용한 Git 명령어 실행
-+- `git status --short`를 이용한 변경 파일 상태 확인
-+- `git diff HEAD`를 이용한 추적 파일의 변경 내용 수집
-+- `git ls-files --others --exclude-standard`를 이용한 미추적...
 
 3️⃣  get_untracked_files() 테스트
 ----------------------------------------------------------------------
