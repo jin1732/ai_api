@@ -309,7 +309,7 @@ index 0669654..eb6c2be 100644
 ======================================================================
 ```
 
-**③ Git 명령어 직접 실행**
+#### ③ Git 명령어 실행을 통한 변경 사항 확인
 
 **명령어 1: git status --short**
 ```zsh
@@ -329,12 +329,8 @@ index 0669654..923d680 100644
  └── README.md             # 프로젝트 소개 및 설치·실행 방법 안내
  ```
  
-+<br><br>
-+
-+>## 4. Git Integration
-```
-
 **명령어 3: git ls-files --others --exclude-standard**
+
 ```zsh
 (.venv) son1732321732@c4r2s8 ai_api % git ls-files --others --exclude-standard
 test_git_integration.py
