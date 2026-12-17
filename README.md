@@ -23,26 +23,13 @@
 
 >## 2. 사전 준비: 개발 환경 구성 
 
-<<<<<<< HEAD
-- ① Anthropic Console 계정 준비
-- ② Anthropic API Key 발급
-- ③ Python 가상환경(.venv) 구성
-- ④ requirements.txt 작성
-- ⑤ Anthropic Python SDK 설치
-- ⑥ .env 파일 생성 및 API Key 환경변수 설정
-- ⑦ .gitignore에 .env, .venv 등록
-- ⑧ Claude API 연결 테스트
+#### ① 교육기관 API 사용 환경 준비
+- 교육기관에서 제공하는 Claude API 사용 환경에 접속합니다.
+- API 사용 권한 및 발급받은 API Key를 확인합니다.
+- API Key는 외부에 노출되지 않도록 관리합니다.
 
-- 추가 문구 
-=======
-#### ① Anthropic Console 계정 준비
-- https://platform.claude.com/?utm_source=chatgpt.com 계정 만들기-> 로그인
-
-#### ② Anthropic API Key 발급
-- 만료 30일 기준으로 생성
-
-#### ③ Python 가상환경(.venv) 구성
-- **.venv 가상환경 폴더** :Python 패키지를 설치하고 관리하는 독립적인 공간(예: anthropic, python-dotenv)
+#### ② Python 가상환경(.venv) 구성
+- .venv는 프로젝트에 필요한 Python 패키지를 독립적으로 설치하고 관리하는 가상환경입니다.
 - 현재 터미널이 사용할 Python 환경을 .venv로 전환
 
 ```zsh
@@ -51,17 +38,17 @@ son1732321732@c4r2s8 ai_api % source .venv/bin/activate # 가상환경을 활성
 (.venv) son1732321732@c4r2s8 ai_api % deactivate # 가상환경을 종료한다.
 ```
 
-#### ④ requirements.txt 작성
+#### ③ requirements.txt 작성
 - 이 프로젝트에 필요한 Python 패키지 목록을 기록하는 파일
 ```zsh
 (.venv) son1732321732@c4r2s8 ai_api % cat requirements.txt
 anthropic==2.20.0
 python-dotenv%        
 ```
-- anthropic==2.20.0 : Claude API를 Python에서 호출
-- python-dotenv : .env 파일의 환경변수를 Python으로 불러오기
+- anthropic==2.20.0 : Claude API를 Python에서 호출하기 위한 라이브러리
+- python-dotenv : .env 파일의 환경변수를 Python으로 불러오는 라이브러리
 
-#### ⑤ Anthropic Python SDK 설치
+#### ④ Anthropic Python SDK 설치
 - requirements.txt에 적힌 라이브러리들을 pip로 설치
 ```zsh
 ((.venv) ) son1732321732@c4r2s8 ai_api % pip install -r requirements.txt
@@ -93,10 +80,13 @@ Requires:
 Required-by: 
 ```
 
-#### ⑥ .env 파일 생성 및 API Key 환경변수 설정
--**.env 환경변수 파일**: API Key처럼 외부에 노출하면 안 되는 설정 정보를 보관하는 파일(예: ANTHROPIC_API_KEY=나의 claude console key)
+#### ⑤ .env 파일 생성 및 API Key 환경변수 설정
+-**.env 환경변수 파일**: API Key와 API 접속 주소처럼 외부에 노출하면 안 되는 설정 정보를 보관합니다.<dr>
+  - ANTHROPIC_API_KEY=발급받은_API_KEY<dr>
+  - ANTHROPIC_BASE_URL=https://copa.codyssey.kr
 
-#### ⑦ .gitignore에 .env, .venv 등록
+#### ⑥ .gitignore 설정
+- gitignore 파일에 Git 저장소에 올리지 않을 파일과 폴더를 등록합니다.
 ```zsh
 # Virtual environment
 .venv/
@@ -131,42 +121,17 @@ Thumbs.db
 htmlcov/
 .pytest_cache/
 ```
+
+#### ⑦ API 환경변수 설정 확인
+- .env 파일에 API Key가 정상적으로 설정되었는지 확인합니다.
+```zsh
+((.venv) ) son1732321732@c4r2s8 ai_api % python -c "from dotenv import load_dotenv; import os; load_dotenv(); print('API Key:', '설정됨' if os.getenv('ANTHROPIC_API_KEY') else '설정되지 않음'); print('Base URL:', os.getenv('ANTHROPIC_BASE_URL', '설정되지 않음'))"
+API Key: 설정됨
+Base URL: https://copa.codyssey.kr
+```
+
 #### ⑧ Claude API 연결 테스트
-```zsh
-((.venv) ) son1732321732@c4r2s8 ai_api % python -c "from dotenv import load_dotenv; import os; load_dotenv(); print('API Key 설정됨' if os.getenv('ANTHROPIC_API_KEY') else 'API Key 없음')"
-API Key 설정됨
-```
-
-<br><br>
-
->## 3. 프로젝트 구조 확인
-
-```zsh
-ai_api/
-├── .env
-├── .env.example
-├── .gitignore
-├── .venv/
-├── ai_client.py
-├── git_utils.py
-├── main.py
-├── prompt.py
-├── validator.py
-├── requirements.txt
-└── README.md
-```
-#### 파일 또는 폴더	용도
-- **.env** : Anthropic API Key 저장
-- **.env.example** : 환경변수 설정 예시 제공
-- **.gitignore** : Git에서 제외할 파일 및 폴더 지정
-- **.venv**	: Python 가상환경 관리
-- **requirements.txt** : 프로젝트에 필요한 Python 패키지 목록 관리
-- **main.py** : 프로그램 실행 및 전체 기능 제어
-- **ai_client.py** : Claude API 연결 및 응답 처리
-- **git_utils.py** : Git 변경 사항 수집 및 분석
-- **prompt.py** : AI에게 전달할 프롬프트 작성 및 관리
-- **validator.py** : AI가 생성한 커밋 메시지와 PR 설명 검증
-- **README.md** : 프로젝트 소개 및 설치·실행 방법 안내
+- test_api.py를 실행하여 교육기관 API에 실제 요청을 보내고 응답을 확인합니다.
 
 ```zsh
 ((.venv) ) son1732321732@c4r2s8 ai_api % python3 test_api.py
@@ -180,3 +145,26 @@ Claude 응답:
 
 추가로 필요하신 테스트나 질문이 있으신가요?
 ```
+![Claude API 연결 테스트](images/claude-api-success.png)
+
+<br><br>
+
+>## 3. 프로젝트 구조 확인
+
+```zsh
+ai_api/
+├── .env                  # API Key 및 API 접속 주소 저장 (Git 제외)
+├── .env.example          # 환경변수 설정 예시
+├── .gitignore            # Git 제외 파일 및 폴더 설정
+├── .venv/                # Python 가상환경 (Git 제외)
+├── ai_client.py          # Claude API 연결 및 응답 처리
+├── git_utils.py          # Git 변경 사항 수집
+├── main.py               # 프로그램 실행 및 전체 기능 제어
+├── prompt.py             # AI에게 전달할 프롬프트 작성 및 관리
+├── validator.py          # AI 생성 커밋 메시지와 PR 설명 검증
+├── test_api.py           # Claude API 연결 테스트
+├── requirements.txt      # Python 패키지 목록
+└── README.md             # 프로젝트 소개 및 설치·실행 방법 안내
+```
+
+
