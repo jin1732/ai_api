@@ -167,4 +167,203 @@ ai_api/
 └── README.md             # 프로젝트 소개 및 설치·실행 방법 안내
 ```
 
+<br><br>
+
+>## 4. Git Integration
+
+#### ① 구현 파일: git_utils.py
+
+##### Git 저장소에서 커밋되지 않은 변경 사항을 수집하여 AI가 Commit 메시지와 Pull Request 설명을 생성할 수 있도록 데이터를 준비합니다.
+
+- **git_utils.py** : Git 변경 상태 및 파일 내용 수집
+- subprocess를 이용한 Git 명령어 실행
+- git status --short를 이용한 변경 파일 상태 확인
+- git diff HEAD를 이용한 추적 파일의 변경 내용 수집
+- git ls-files --others --exclude-standard를 이용한 미추적 파일 검색
+- 미추적 파일의 이름과 내용 수집
+- 수집한 변경 정보를 하나의 딕셔너리로 통합
+- Git 파일 상태 표시 : 수정(M), 추가(A), 삭제(D), 미추적(??) 파일 표시
+
+```python
+import subprocess
+import os
+
+
+def run_git_command(command):
+    """Git 명령어를 실행하고 결과를 반환한다."""
+    result = subprocess.run(
+        command,
+        capture_output=True,
+        text=True,
+        encoding="utf-8"
+    )
+
+    if result.returncode != 0:
+        raise RuntimeError(result.stderr.strip())
+
+    return result.stdout.strip()
+
+
+def get_git_status():
+    """Git 저장소의 변경 상태를 가져온다."""
+    return run_git_command(["git", "status", "--short"])
+
+
+def get_git_diff():
+    """커밋되지 않은 변경 내용을 가져온다."""
+    return run_git_command(["git", "diff", "HEAD"])
+
+def get_untracked_files():
+    """Git이 아직 추적하지 않는 신규 파일의 내용을 가져온다."""
+    files = run_git_command(["git", "ls-files", "--others", "--exclude-standard"])
+
+    untracked_changes = []
+
+    if not files:
+        return untracked_changes
+
+    for file_path in files.splitlines():
+        if os.path.isfile(file_path):
+            with open(file_path, "r", encoding="utf-8") as file:
+                content = file.read()
+
+            untracked_changes.append({
+                "file": file_path,
+                "content": content
+            })
+
+    return untracked_changes
+
+def get_git_changes():
+    """변경 파일과 내용을 하나로 수집한다."""
+    status = get_git_status()
+    diff = get_git_diff()
+    untracked = get_untracked_files()
+
+    if not status and not diff and not untracked:
+        return None
+
+    return {
+        "status": status,
+        "diff": diff,
+        "untracked": untracked
+    }
+```
+
+#### ② 테스트 결과
+
+**테스트 파일 생성 및 실행**
+```zsh
+(.venv) son1732321732@c4r2s8 ai_api % cat > test_git_integration.py << 'EOF'
+# ... (test_git_integration.py 생성)
+EOF
+
+(.venv) son1732321732@c4r2s8 ai_api % python3 test_git_integration.py
+```
+
+**테스트 실행 결과**
+
+```zsh
+((.venv) ) son1732321732@c4r2s8 ai_api % python3 test_git_integration.py
+======================================================================
+Git Integration 테스트
+======================================================================
+
+1️⃣  get_git_status() 테스트
+----------------------------------------------------------------------
+✓ 성공
+결과:
+M README.md
+?? git_integration_demo.sh
+?? test_git_integration.py
+
+2️⃣  get_git_diff() 테스트
+----------------------------------------------------------------------
+✓ 성공
+결과 (처음 500자):
+diff --git a/README.md b/README.md
+index 0669654..eb6c2be 100644
+--- a/README.md
++++ b/README.md
+@@ -167,4 +167,209 @@ ai_api/
+ └── README.md             # 프로젝트 소개 및 설치·실행 방법 안내
+ ```
+ 
++<br><br>
++
++>## 4. Git Integration
++
++#### 구현 목적
++Git 저장소에서 커밋되지 않은 변경 사항을 수집하여 AI가 Commit 메시지와 Pull Request 설명을 생성할 수 있도록 데이터를 준비합니다.
++
++#### 구현 기능
++- subprocess를 이용한 Git 명령어 실행
++- `git status --short`를 이용한 변경 파일 상태 확인
++- `git diff HEAD`를 이용한 추적 파일의 변경 내용 수집
++- `git ls-files --others --exclude-standard`를 이용한 미추적...
+
+3️⃣  get_untracked_files() 테스트
+----------------------------------------------------------------------
+✓ 성공
+미추적 파일 수: 2개
+  - git_integration_demo.sh
+    내용: #!/bin/zsh\n\necho ""\necho "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"\necho "...
+  - test_git_integration.py
+    내용: """\nGit Integration 테스트 파일\ngit_utils.py의 모든 함수를 테스트하고 결과를 출력한다.\n"""\n\nfrom git_utils import (\n    run...
+
+4️⃣  get_git_changes() 테스트
+----------------------------------------------------------------------
+✓ 성공
+통합 결과:
+  - status: 65 bytes
+  - diff: 5193 bytes
+  - untracked: 2개 파일
+
+======================================================================
+테스트 완료!
+======================================================================
+```
+
+**③ Git 명령어 직접 실행**
+
+**명령어 1: git status --short**
+```zsh
+(.venv) son1732321732@c4r2s8 ai_api % git status --short
+ M README.md
+?? test_git_integration.py
+```
+
+**명령어 2: git diff HEAD**
+```zsh
+(.venv) son1732321732@c4r2s8 ai_api % git diff HEAD
+diff --git a/README.md b/README.md
+index 0669654..923d680 100644
+--- a/README.md
++++ b/README.md
+@@ -167,4 +167,7 @@ ai_api/
+ └── README.md             # 프로젝트 소개 및 설치·실행 방법 안내
+ ```
+ 
++<br><br>
++
++>## 4. Git Integration
+```
+
+**명령어 3: git ls-files --others --exclude-standard**
+```zsh
+(.venv) son1732321732@c4r2s8 ai_api % git ls-files --others --exclude-standard
+test_git_integration.py
+```
+
+#### 테스트 검증 결과
+
+| 항목 | 결과 |
+|------|------|
+| 파일 이름 수집 | ✓ 성공 |
+| 파일 내용 수집 | ✓ 성공 |
+| Git 변경 상태 수집 | ✓ 성공 |
+| 추적 파일 변경 내용 수집 | ✓ 성공 |
+| 미추적 파일 수집 | ✓ 성공 |
+| 전체 변경 정보 통합 | ✓ 성공 |
+
 
