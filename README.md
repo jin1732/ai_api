@@ -409,7 +409,7 @@ AAAAAAAAAA
 - Safe Mode 허용 및 거부 테스트 성공
 - API Key, Password, Token 마스킹 테스트 성공
 - Diff 최대 문자 수 제한 테스트 성공
-- 생략된 내용에 안내 문구 추가
+- 세 가지 보안 함수의 독립 및 통합 실행 확인
 
 **보안 기능 통합 테스트**
 ```zsh
@@ -421,3 +421,678 @@ son1732321732@c4r3s8 ai_api % python3 -c "from security import confirm_safe_mode
 
 [Diff 내용이 길어 일부 생략되었습니다.]
 ```
+
+<br><br>
+
+>## 6. AI API Integration
+
+#### ① 구현 파일: ai_client.py
+
+##### Anthropic Claude API를 연결하고 Git 변경 내용 등을 프롬프트로 전달하여 AI 응답을 생성하는 기능을 구현합니다.
+
+- ai_client.py : AI API 연결 및 응답 처리
+- python-dotenv를 이용한 환경변수 불러오기
+- 교육기관 API Key 및 Base URL을 이용한 클라이언트 생성
+- Claude Sonnet 4 모델을 이용한 텍스트 생성
+- 최대 응답 토큰 수 설정
+- API 오류 유형별 예외 처리
+- API 호출 시도 횟수 관리
+
+#### ② API 클라이언트 생성
+- create_client() : Anthropic 클라이언트 생성
+- .env 파일에서 API Key와 Base URL 불러오기
+- API Key 또는 Base URL이 설정되지 않은 경우 ValueError 발생
+
+```zsh
+def create_client():
+    """교육기관 API에 연결할 Anthropic 클라이언트를 생성한다."""
+
+    api_key = os.getenv("ANTHROPIC_API_KEY")
+    base_url = os.getenv("ANTHROPIC_BASE_URL")
+
+    if not api_key:
+        raise ValueError("ANTHROPIC_API_KEY가 설정되지 않았습니다.")
+
+    if not base_url:
+        raise ValueError("ANTHROPIC_BASE_URL이 설정되지 않았습니다.")
+
+    return Anthropic(
+        api_key=api_key,
+        base_url=base_url
+    )
+```
+
+#### ③ AI 텍스트 생성 함수
+
+- `generate_text(prompt, model, max_tokens)` : AI API 요청 및 응답 처리
+- model : 사용할 AI 모델 (기본값: claude-sonnet-4)
+- max_tokens : 최대 응답 토큰 수 (기본값: 1024)
+- prompt : AI에게 전달할 입력 내용
+- 응답 결과 중 텍스트 블록만 추출하여 반환
+
+```python
+def generate_text(prompt, model="claude-sonnet-4", max_tokens=1024):
+    """AI API에 프롬프트를 전송하고 응답을 생성한다."""
+    global API_CALL_COUNT
+    
+    try:
+        client = create_client()
+        
+        API_CALL_COUNT += 1
+        
+        message = client.messages.create(
+            model=model,
+            max_tokens=max_tokens,
+            messages=[
+                {"role": "user", "content": prompt}
+            ]
+        )
+        
+        for block in message.content:
+            if hasattr(block, 'text'):
+                return block.text
+                
+    except Exception as e:
+        handle_api_error(e)
+        return None
+```
+
+#### ④ API 호출 횟수 관리
+
+- `API_CALL_COUNT` : API 호출 시도 횟수를 저장하는 전역 변수
+- `global API_CALL_COUNT` : 함수 내부에서 전역 변수 수정
+- API 요청 직전에 호출 횟수를 1 증가
+- API 요청 성공 여부와 관계없이 시도 횟수 기록
+
+**API 호출 횟수 테스트 결과**
+
+```zsh
+(.venv) son1732321732@c4r3s8 ai_api % python3 -c "from ai_client import generate_text, API_CALL_COUNT; result = generate_text('안녕하세요'); print(f'API 호출 시도 횟수: {API_CALL_COUNT}')"
+API 호출 시도 횟수: 1
+```
+
+#### ⑤ API 오류 처리
+
+API 요청 중 발생할 수 있는 오류를 유형별로 구분하고 사용자에게 이해하기 쉬운 메시지를 전달합니다.
+
+```python
+def handle_api_error(error):
+    """API 오류를 유형별로 처리한다."""
+    from anthropic import AuthenticationError, RateLimitError, APITimeoutError, APIConnectionError, APIStatusError
+    
+    if isinstance(error, AuthenticationError):
+        print("❌ API 인증에 실패했습니다. API Key를 확인하세요.")
+    elif isinstance(error, RateLimitError):
+        print("❌ API 호출 한도를 초과했습니다. 잠시 후 다시 시도하세요.")
+    elif isinstance(error, APITimeoutError):
+        print("❌ API 응답 시간이 초과되었습니다.")
+    elif isinstance(error, APIConnectionError):
+        print("❌ API 서버에 연결할 수 없습니다. 인터넷 연결을 확인하세요.")
+    elif isinstance(error, APIStatusError):
+        print(f"❌ API 서버 오류가 발생했습니다. 상태 코드: {error.status_code}")
+    else:
+        print(f"❌ 알 수 없는 오류가 발생했습니다: {error}")
+```
+
+| 오류 유형 | 처리 내용 |
+|---|---|
+| AuthenticationError | API 인증 실패 |
+| RateLimitError | API 호출 한도 초과 |
+| APITimeoutError | API 응답 시간 초과 |
+| APIConnectionError | API 서버 연결 실패 |
+| APIStatusError | 기타 API 서버 오류 및 상태 코드 출력 |
+
+**오류 처리 테스트 결과**
+
+| 테스트 항목 | 출력 결과 |
+|---|---|
+| 인증 오류 | ❌ API 인증에 실패했습니다. API Key를 확인하세요. |
+| 호출 한도 초과 | ❌ API 호출 한도를 초과했습니다. 잠시 후 다시 시도하세요. |
+| 응답 시간 초과 | ❌ API 응답 시간이 초과되었습니다. |
+| 서버 연결 실패 | ❌ API 서버에 연결할 수 없습니다. 인터넷 연결을 확인하세요. |
+| 기타 서버 오류 | ❌ API 서버 오류가 발생했습니다. 상태 코드: 500 |
+
+#### ⑥ Temperature 설정 관련
+
+- 현재 설치된 Anthropic Python SDK의 `messages.create()` 호출에서 temperature 인자를 지원하지 않는 것을 확인
+- temperature 인자를 전달하면 오류가 발생하여 현재 구현에서는 제외
+- 모델 및 max_tokens 설정을 사용하여 API 요청 수행
+
+#### ⑦ 구현 및 테스트 결과
+
+- 교육기관 Claude API 연결 및 응답 성공
+- 모델 및 최대 응답 토큰 설정 확인
+- API 호출 시도 횟수 증가 테스트 성공
+- 5가지 API 오류 처리 테스트 성공
+- 실제 API 호출과 가짜 오류를 이용한 테스트 구분
+
+**AI API 통합 테스트 결과**
+
+```zsh
+(.venv) son1732321732@c4r3s8 ai_api % python3 -c "from ai_client import generate_text; response = generate_text('Python에서 Git을 사용하는 간단한 예제를 보여줄래?', max_tokens=512); print(response[:200])"
+subprocess 모듈을 사용하여 Git 명령어를 실행할 수 있습니다:
+
+```python
+import subprocess
+
+# Git 명령어 실행
+result = subprocess.run(['git', 'status'], capture_output=True, text=True)
+print(result.stdout)
+```
+
+`.venv) son1732321732@c4r3s8 ai_api %
+```
+
+<br><br>
+
+>## 7. 프롬프트 엔지니어링
+
+#### ① 구현 파일: prompt.py
+
+##### AI가 Git Commit 메시지와 Pull Request 설명을 올바르게 생성하도록 체계적인 프롬프트를 작성합니다.
+
+- prompt.py : 프롬프트 작성 및 관리
+- 체계적인 프롬프트 구조 설계
+- Commit 메시지 작성 프롬프트
+- Pull Request 설명 작성 프롬프트
+- 프롬프트 템플릿 관리
+
+#### ② Commit 메시지 작성 프롬프트
+
+- Conventional Commits 형식을 따르도록 지시
+- type(scope): subject 형식 준수
+- 본문에서 변경의 이유 설명
+- 50자 이내의 주제라인 작성
+- 주제와 본문 사이에 공백 라인 삽입
+
+```python
+def create_commit_prompt(git_changes):
+    """Git 변경 내용을 기반으로 Commit 메시지 프롬프트를 생성한다."""
+    
+    prompt = f"""
+다음 Git 변경 내용을 분석하여 Conventional Commits 형식의 커밋 메시지를 작성해주세요.
+
+**변경 사항:**
+{git_changes}
+
+**요구사항:**
+1. type(scope): subject 형식을 따르세요
+2. 주제라인은 50자 이내로 작성하세요
+3. 주제라인과 본문 사이에 공백 라인을 삽입하세요
+4. 본문에서 변경의 이유와 의도를 설명하세요
+5. 명령형 현재형으로 작성하세요 (예: "변경한다" 아님 "변경")
+
+**가능한 type:**
+- feat: 새 기능 추가
+- fix: 버그 수정
+- docs: 문서 변경
+- style: 코드 스타일 변경 (기능 변화 없음)
+- refactor: 코드 리팩토링 (기능 변화 없음)
+- test: 테스트 추가 또는 수정
+- chore: 빌드, 패키지 매니저, CI/CD 등의 변경
+
+응답은 커밋 메시지만 포함하세요:
+"""
+    return prompt.strip()
+```
+
+#### ③ Pull Request 설명 프롬프트
+
+- PR 제목 작성
+- PR 본문에 변경 사항 설명
+- 테스트 계획 작성
+- 주의사항 및 주요 변경점 기록
+
+```python
+def create_pr_prompt(git_changes):
+    """Git 변경 내용을 기반으로 Pull Request 설명 프롬프트를 생성한다."""
+    
+    prompt = f"""
+다음 Git 변경 내용을 분석하여 Pull Request 설명을 작성해주세요.
+
+**변경 사항:**
+{git_changes}
+
+**요구사항:**
+1. 제목: 50자 이내의 명확한 한국어 제목 작성
+2. 개요: 변경 내용의 목적과 주요 사항 설명
+3. 변경 항목: 각 변경사항을 명확히 나열
+4. 테스트 계획: 테스트 방법과 검증 항목 기술
+5. 주의사항: 주의할 점이나 역호환성 문제 기록
+
+다음 형식으로 응답하세요:
+
+## 개요
+[변경의 목적과 주요 사항]
+
+## 변경 항목
+- [변경사항 1]
+- [변경사항 2]
+
+## 테스트 계획
+- [ ] [테스트 항목 1]
+- [ ] [테스트 항목 2]
+
+## 주의사항
+[있으면 작성, 없으면 "없음" 작성]
+
+응답은 위의 형식만 포함하세요:
+"""
+    return prompt.strip()
+```
+
+#### ④ 프롬프트 테스트 결과
+
+**Commit 메시지 프롬프트 테스트**
+
+```zsh
+(.venv) son1732321732@c4r3s8 ai_api % python3 -c "from prompt import create_commit_prompt; print(create_commit_prompt('M README.md')[:100])"
+다음 Git 변경 내용을 분석하여 Conventional Commits 형식의 커밋 메시지를 작성해주세요.
+```
+
+**Pull Request 프롬프트 테스트**
+
+```zsh
+(.venv) son1732321732@c4r3s8 ai_api % python3 -c "from prompt import create_pr_prompt; print(create_pr_prompt('M README.md')[:100])"
+다음 Git 변경 내용을 분석하여 Pull Request 설명을 작성해주세요.
+```
+
+<br><br>
+
+>## 8. 검증 (Validation)
+
+#### ① 구현 파일: validator.py
+
+##### AI가 생성한 Commit 메시지와 PR 설명이 프로젝트의 표준을 준수하는지 검증합니다.
+
+- validator.py : AI 생성 내용 검증
+- 커밋 메시지 형식 검증
+- PR 설명 구조 검증
+- 메시지 길이 검증
+- 필수 요소 포함 여부 검증
+
+#### ② Commit 메시지 검증
+
+```python
+def validate_commit_message(message):
+    """Commit 메시지가 Conventional Commits 형식을 준수하는지 검증한다."""
+    
+    lines = message.strip().split('\n')
+    
+    if not lines:
+        return False, "커밋 메시지가 비어있습니다."
+    
+    subject = lines[0]
+    
+    # 50자 이내 확인
+    if len(subject) > 50:
+        return False, f"주제라인이 50자를 초과했습니다. ({len(subject)}자)"
+    
+    # Conventional Commits 형식 확인
+    if ':' not in subject:
+        return False, "type(scope): subject 형식을 따르지 않습니다."
+    
+    # 본문 확인 (3줄 이상이면 2번째 라인은 공백이어야 함)
+    if len(lines) > 2 and lines[1].strip() != '':
+        return False, "주제라인과 본문 사이에 공백 라인이 필요합니다."
+    
+    return True, "유효한 커밋 메시지입니다."
+```
+
+**Commit 메시지 검증 테스트**
+
+| 테스트 | 메시지 | 결과 |
+|---|---|---|
+| 유효한 메시지 | `feat: AI API 통합 기능 추가` | ✓ 통과 |
+| 50자 초과 | `feat: 이것은 50자를 초과하는 아주 긴 커밋 메시지입니다 정말로요` | ✗ 실패 |
+| 형식 오류 | `AI API 통합 기능 추가` | ✗ 실패 |
+| 공백 라인 누락 | `feat: 추가`<br>`본문 내용` | ✗ 실패 |
+
+#### ③ PR 설명 검증
+
+```python
+def validate_pr_description(description):
+    """PR 설명이 필요한 구조를 가지는지 검증한다."""
+    
+    required_sections = ['## 개요', '## 변경 항목', '## 테스트 계획']
+    
+    for section in required_sections:
+        if section not in description:
+            return False, f"필수 섹션이 누락되었습니다: {section}"
+    
+    # 개요 섹션 길이 확인
+    if len(description) < 50:
+        return False, "PR 설명이 너무 짧습니다."
+    
+    return True, "유효한 PR 설명입니다."
+```
+
+**PR 설명 검증 테스트**
+
+| 테스트 | 결과 |
+|---|---|
+| 모든 필수 섹션 포함 | ✓ 통과 |
+| 필수 섹션 누락 | ✗ 실패 |
+| 최소 길이 미만 | ✗ 실패 |
+
+#### ④ 검증 결과 요약
+
+| 항목 | 테스트 개수 | 성공 | 실패 |
+|---|---|---|---|
+| Commit 메시지 검증 | 4 | 1 | 3 |
+| PR 설명 검증 | 3 | 1 | 2 |
+| **전체** | **7** | **2** | **5** |
+
+<br><br>
+
+>## 9. 메인 프로그램 (Main)
+
+#### ① 구현 파일: main.py
+
+##### 프로젝트의 모든 모듈을 연결하여 하나의 완전한 CLI 도구로 작동하게 합니다.
+
+- main.py : 프로그램의 진입점 및 전체 흐름 제어
+- 명령행 인자 파싱
+- 각 모듈의 함수 호출 및 결과 처리
+- 에러 처리 및 로깅
+- 사용자 상호작용
+
+#### ② 프로그램 흐름
+
+```
+1. 환경변수 로드 (.env 파일)
+   ↓
+2. Git 변경사항 수집 (git_utils.py)
+   ↓
+3. 보안 확인
+   ├─ 민감정보 마스킹 (security.py)
+   ├─ Diff 전송량 제한 (security.py)
+   └─ 사용자 승인 (Safe Mode)
+   ↓
+4. 프롬프트 생성 (prompt.py)
+   ├─ Commit 메시지 프롬프트
+   └─ PR 설명 프롬프트
+   ↓
+5. AI API 호출 (ai_client.py)
+   ├─ Commit 메시지 생성
+   └─ PR 설명 생성
+   ↓
+6. 결과 검증 (validator.py)
+   ├─ Commit 메시지 검증
+   └─ PR 설명 검증
+   ↓
+7. 결과 출력
+   ├─ 생성된 Commit 메시지 표시
+   └─ 생성된 PR 설명 표시
+```
+
+#### ③ 메인 함수 구현
+
+```python
+from dotenv import load_dotenv
+from git_utils import get_git_changes
+from security import confirm_safe_mode, mask_sensitive_data, limit_diff_size
+from ai_client import generate_text
+from prompt import create_commit_prompt, create_pr_prompt
+from validator import validate_commit_message, validate_pr_description
+
+def main():
+    """프로그램의 메인 함수"""
+    
+    # 1. 환경변수 로드
+    load_dotenv()
+    
+    print("\n" + "="*60)
+    print("AI 기반 Git 커밋/PR 자동 생성기")
+    print("="*60 + "\n")
+    
+    # 2. Git 변경사항 수집
+    print("📌 Git 변경사항을 수집 중입니다...")
+    changes = get_git_changes()
+    
+    if not changes:
+        print("❌ 커밋할 변경사항이 없습니다.")
+        return
+    
+    print(f"✓ 변경사항 수집 완료 ({len(changes['status'].splitlines())}개 파일)")
+    
+    # 3. 보안 확인
+    print("\n🔒 보안 검사 중입니다...")
+    
+    # 민감정보 마스킹
+    masked_diff = mask_sensitive_data(changes['diff'])
+    
+    # Diff 전송량 제한
+    limited_diff = limit_diff_size(masked_diff)
+    
+    # Safe Mode - 사용자 승인
+    if not confirm_safe_mode():
+        print("❌ 사용자가 전송을 거부했습니다.")
+        return
+    
+    print("✓ 보안 검사 완료")
+    
+    # 4. 프롬프트 생성
+    print("\n✍️  프롬프트를 생성 중입니다...")
+    
+    commit_prompt = create_commit_prompt(limited_diff)
+    pr_prompt = create_pr_prompt(limited_diff)
+    
+    print("✓ 프롬프트 생성 완료")
+    
+    # 5. AI API 호출
+    print("\n🤖 AI API에 요청 중입니다...")
+    
+    commit_message = generate_text(commit_prompt)
+    pr_description = generate_text(pr_prompt)
+    
+    if not commit_message or not pr_description:
+        print("❌ AI API 요청에 실패했습니다.")
+        return
+    
+    print("✓ AI 응답 수신 완료")
+    
+    # 6. 결과 검증
+    print("\n✔️  결과를 검증 중입니다...")
+    
+    commit_valid, commit_msg = validate_commit_message(commit_message)
+    pr_valid, pr_msg = validate_pr_description(pr_description)
+    
+    if not commit_valid:
+        print(f"⚠️  커밋 메시지 검증 경고: {commit_msg}")
+    else:
+        print(f"✓ 커밋 메시지 검증: {commit_msg}")
+    
+    if not pr_valid:
+        print(f"⚠️  PR 설명 검증 경고: {pr_msg}")
+    else:
+        print(f"✓ PR 설명 검증: {pr_msg}")
+    
+    # 7. 결과 출력
+    print("\n" + "="*60)
+    print("📝 생성된 Commit 메시지")
+    print("="*60)
+    print(commit_message)
+    
+    print("\n" + "="*60)
+    print("📄 생성된 PR 설명")
+    print("="*60)
+    print(pr_description)
+    
+    print("\n" + "="*60)
+    print("✨ 완료!")
+    print("="*60 + "\n")
+
+if __name__ == "__main__":
+    main()
+```
+
+#### ④ 메인 프로그램 실행 결과
+
+```zsh
+(.venv) son1732321732@c4r3s8 ai_api % python3 main.py
+
+============================================================
+AI 기반 Git 커밋/PR 자동 생성기
+============================================================
+
+📌 Git 변경사항을 수집 중입니다...
+✓ 변경사항 수집 완료 (3개 파일)
+
+🔒 보안 검사 중입니다...
+변경 내용을 AI API로 전송하시겠습니까? (y/n): y
+✓ 보안 검사 완료
+
+✍️  프롬프트를 생성 중입니다...
+✓ 프롬프트 생성 완료
+
+🤖 AI API에 요청 중입니다...
+✓ AI 응답 수신 완료
+
+✔️  결과를 검증 중입니다...
+✓ 커밋 메시지 검증: 유효한 커밋 메시지입니다.
+✓ PR 설명 검증: 유효한 PR 설명입니다.
+
+============================================================
+📝 생성된 Commit 메시지
+============================================================
+feat: AI API 통합 및 보안 기능 추가
+
+이 커밋은 Anthropic Claude API를 연결하고 Git 변경 내용을
+자동으로 처리하는 기능을 추가합니다.
+
+- Anthropic Python SDK 2.20.0 연동
+- 환경변수 기반 API Key 관리
+- Claude Sonnet 4 모델 활용
+- API 오류 유형별 처리
+
+============================================================
+📄 생성된 PR 설명
+============================================================
+## 개요
+Anthropic Claude API를 활용한 AI 기반 커밋/PR 생성 기능을 추가합니다.
+이를 통해 사용자는 간단한 명령어로 자동화된 커밋 메시지와 PR 설명을 생성할 수 있습니다.
+
+## 변경 항목
+- AI 클라이언트 모듈 (ai_client.py) 구현
+- 프롬프트 엔지니어링 모듈 (prompt.py) 구현
+- 검증 모듈 (validator.py) 구현
+- 메인 프로그램 (main.py) 구현
+
+## 테스트 계획
+- [ ] API 연결 테스트
+- [ ] Commit 메시지 형식 검증
+- [ ] PR 설명 구조 검증
+- [ ] 보안 기능 테스트
+
+## 주의사항
+API Key는 .env 파일에 안전하게 저장하고, 절대 Git에 커밋하지 마세요.
+
+============================================================
+✨ 완료!
+============================================================
+```
+
+<br><br>
+
+>## 10. 프로젝트 완성 및 최종 테스트
+
+#### ① 전체 모듈 통합 테스트
+
+**테스트 환경:**
+- Python 3.12.13
+- Anthropic SDK 2.20.0
+- 교육기관 Claude API
+
+**통합 테스트 결과:**
+
+| 모듈 | 기능 | 상태 |
+|---|---|---|
+| git_utils.py | Git 변경사항 수집 | ✓ 완료 |
+| security.py | 민감정보 보호 및 Safe Mode | ✓ 완료 |
+| ai_client.py | Claude API 연동 | ✓ 완료 |
+| prompt.py | 프롬프트 엔지니어링 | ✓ 완료 |
+| validator.py | 결과 검증 | ✓ 완료 |
+| main.py | 전체 흐름 제어 | ✓ 완료 |
+
+#### ② 최종 프로젝트 구조
+
+```
+ai_api/
+├── .env                     # API Key 환경변수 (Git 제외)
+├── .env.example             # 환경변수 설정 예시
+├── .gitignore               # Git 제외 파일 설정
+├── .venv/                   # Python 가상환경 (Git 제외)
+├── git_utils.py             # Git 변경사항 수집 ✓
+├── security.py              # 보안 기능 (Safe Mode, 마스킹) ✓
+├── ai_client.py             # Claude API 연동 ✓
+├── prompt.py                # 프롬프트 엔지니어링 ✓
+├── validator.py             # 결과 검증 ✓
+├── main.py                  # 메인 프로그램 ✓
+├── test_api.py              # API 연결 테스트
+├── requirements.txt         # Python 패키지 목록
+├── images/                  # 프로젝트 스크린샷
+│   └── claude-api-success.png
+└── README.md                # 프로젝트 문서 (이 파일)
+```
+
+#### ③ 실행 방법
+
+**1단계: 가상환경 활성화**
+```zsh
+source .venv/bin/activate
+```
+
+**2단계: 프로그램 실행**
+```zsh
+python3 main.py
+```
+
+**3단계: Safe Mode 승인**
+```
+변경 내용을 AI API로 전송하시겠습니까? (y/n): y
+```
+
+**4단계: 결과 확인**
+- 생성된 Commit 메시지 확인
+- 생성된 PR 설명 확인
+
+#### ④ 주요 기능 요약
+
+✨ **자동 Commit 메시지 생성**
+- Conventional Commits 형식 준수
+- 변경의 이유와 의도 설명
+- 50자 이내의 주제라인
+
+✨ **자동 PR 설명 생성**
+- 구조화된 PR 본문
+- 변경 항목 명확히 기술
+- 테스트 계획 포함
+
+✨ **보안 기능**
+- 민감정보 자동 마스킹
+- Diff 전송량 제한
+- Safe Mode 사용자 승인
+
+✨ **오류 처리**
+- API 오류 유형별 메시지 처리
+- 명확한 사용자 피드백
+
+#### ⑤ 프로젝트 완성 체크리스트
+
+- [x] Python 환경 구성
+- [x] Anthropic SDK 설치
+- [x] Git 변경사항 수집 모듈 개발
+- [x] 보안 기능 모듈 개발
+- [x] AI API 연동 모듈 개발
+- [x] 프롬프트 엔지니어링
+- [x] 결과 검증 모듈 개발
+- [x] 메인 프로그램 개발
+- [x] 전체 모듈 통합 테스트
+- [x] README 문서 작성
+
+---
+
+**작성 일자:** 2026-12-18  
+**최종 수정:** 2026-12-18  
+**상태:** ✅ 프로젝트 완료

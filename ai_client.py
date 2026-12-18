@@ -1,10 +1,18 @@
 
 import os
 from dotenv import load_dotenv
-from anthropic import Anthropic
+from anthropic import (
+    Anthropic,
+    AuthenticationError,
+    RateLimitError,
+    APIConnectionError,
+    APITimeoutError,
+    APIStatusError
+)
 
 # .env 파일의 환경변수 불러오기
 load_dotenv()
+API_CALL_COUNT = 0
 
 
 def create_client():
@@ -25,24 +33,44 @@ def create_client():
     )
 
 
-def generate_text(prompt, model="claude-sonnet-4", max_tokens=1024, temperature=0.2):
-    """교육기관 Anthropic API에 요청하고 생성된 텍스트를 반환한다."""
 
+def generate_text(prompt, model="claude-sonnet-4", max_tokens=1024):
+
+    global API_CALL_COUNT
     client = create_client()
 
-    response = client.messages.create(
-        model=model,
-        max_tokens=max_tokens,
-        messages=[
-            {
-                "role": "user",
-                "content": prompt
-            }
-        ]
-    )
+    try:
+        API_CALL_COUNT += 1
 
-    return "\n".join(
-        block.text
-        for block in response.content
-        if block.type == "text"
-    )
+        response = client.messages.create(
+            model=model,
+            max_tokens=max_tokens,
+            messages=[
+                {
+                    "role": "user",
+                    "content": prompt
+                }
+            ]
+        )
+
+        return "\n".join(
+            block.text
+            for block in response.content
+            if block.type == "text"
+        )
+
+    except AuthenticationError:
+        raise RuntimeError("API 인증에 실패했습니다. API Key를 확인하세요.")
+
+    except RateLimitError:
+        raise RuntimeError("API 호출 한도를 초과했습니다. 잠시 후 다시 시도하세요.")
+
+    except APITimeoutError:
+        raise RuntimeError("API 응답 시간이 초과되었습니다.")
+
+    except APIConnectionError:
+        raise RuntimeError("API 서버에 연결할 수 없습니다. 인터넷 연결을 확인하세요.")
+
+    except APIStatusError as e:
+        raise RuntimeError(f"API 서버 오류가 발생했습니다. 상태 코드: {e.status_code}")
+
