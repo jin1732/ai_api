@@ -157,8 +157,9 @@ ai_api/
 ├── .env.example          # 환경변수 설정 예시
 ├── .gitignore            # Git 제외 파일 및 폴더 설정
 ├── .venv/                # Python 가상환경 (Git 제외)
-├── ai_client.py          # Claude API 연결 및 응답 처리
 ├── git_utils.py          # Git 변경 사항 수집
+├── security.py           # 보안 기능 구현 (신규)
+├── ai_client.py          # Claude API 연결 및 응답 처리
 ├── main.py               # 프로그램 실행 및 전체 기능 제어
 ├── prompt.py             # AI에게 전달할 프롬프트 작성 및 관리
 ├── validator.py          # AI 생성 커밋 메시지와 PR 설명 검증
@@ -347,4 +348,76 @@ test_git_integration.py
 | 미추적 파일 수집 | ✓ 성공 |
 | 전체 변경 정보 통합 | ✓ 성공 |
 
+<br><br>
 
+>## 5. Security - 민감정보 보호
+
+#### ① 구현 파일: security.py
+
+##### Git 변경 내용을 AI API로 전달하기 전에 민감정보를 보호하고, 전송량을 제한하며, 사용자의 전송 승인을 받는 보안 기능을 구현합니다.
+
+- security.py : 보안 기능 구현
+- Safe Mode를 이용한 AI API 전송 전 사용자 확인
+- API Key, Password, Token 등 민감정보 마스킹
+- Git Diff 전송 문자 수 제한
+- 보안 처리를 위한 함수별 기능 분리
+
+#### ② Safe Mode
+- confirm_safe_mode() : AI API로 변경 내용을 전송하기 전에 사용자 확인
+- y 입력 시 True 반환
+- n 입력 시 False 반환
+- .strip().lower()를 이용하여 입력값의 공백 및 대소문자 처리
+
+**Safe Mode 테스트**
+```zsh
+son1732321732@c4r3s8 ai_api % python3 -c "from security import confirm_safe_mode; print(confirm_safe_mode())"
+변경 내용을 AI API로 전송하시겠습니까? (y/n): y
+True
+son1732321732@c4r3s8 ai_api % python3 -c "from security import confirm_safe_mode; print(confirm_safe_mode())"
+변경 내용을 AI API로 전송하시겠습니까? (y/n): n
+False
+son1732321732@c4r3s8 ai_api % 
+```
+
+#### ③ 민감정보 마스킹
+- mask_sensitive_data(text) : 텍스트에 포함된 민감정보 보호
+- 정규표현식(re)을 이용한 민감정보 패턴 검색
+- API_KEY, password, token 값 마스킹
+- 마스킹 결과를 [MASKED]로 표시
+
+**민감정보 마스킹 테스트**
+```zsh
+son1732321732@c4r3s8 ai_api % python3 -c "from security import mask_sensitive_data; print(mask_sensitive_data('API_KEY=sk-ant-123456 password=mysecret123 token=abc123'))"
+API_KEY=[MASKED] password=[MASKED] token=[MASKED]
+```
+
+#### ④ Diff 전송량 제한
+- limit_diff_size(diff, max_chars=10000) : Git Diff 최대 문자 수 제한
+- 기본 최대 길이 10,000자 설정
+- 제한된 길이를 초과하면 앞부분만 유지
+- 생략된 내용에 안내 문구 추가
+
+**Diff 전송량 제한 테스트**
+```zsh
+son1732321732@c4r3s8 ai_api % python3 -c "from security import limit_diff_size; result = limit_diff_size('A' * 20, max_chars=10); print(result)"
+AAAAAAAAAA
+
+[Diff 내용이 길어 일부 생략되었습니다.]
+```
+
+#### ⑤ 구현 결과
+- Safe Mode 허용 및 거부 테스트 성공
+- API Key, Password, Token 마스킹 테스트 성공
+- Diff 최대 문자 수 제한 테스트 성공
+- 생략된 내용에 안내 문구 추가
+
+**보안 기능 통합 테스트**
+```zsh
+son1732321732@c4r3s8 ai_api % python3 -c "from security import confirm_safe_mode, mask_sensitive_data, limit_diff_size; print('1. Safe Mode:', confirm_safe_mode()); print('2. Masking:', mask_sensitive_data('API_KEY=secret123 password=abc123 token=xyz789')); print('3. Diff Limit:', limit_diff_size('A' * 20, max_chars=10))"
+변경 내용을 AI API로 전송하시겠습니까? (y/n): y
+1. Safe Mode: True
+2. Masking: API_KEY=[MASKED] password=[MASKED] token=[MASKED]
+3. Diff Limit: AAAAAAAAAA
+
+[Diff 내용이 길어 일부 생략되었습니다.]
+```
