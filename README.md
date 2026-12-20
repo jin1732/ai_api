@@ -430,11 +430,10 @@ son1732321732@c4r3s8 ai_api % python3 -c "from security import confirm_safe_mode
 
 ##### Anthropic Claude API를 연결하고 Git 변경 내용 등을 프롬프트로 전달하여 AI 응답을 생성하는 기능을 구현합니다.
 
-- ai_client.py : AI API 연결 및 응답 처리
+- **ai_client.py** : AI API 연결 및 응답 처리
 - python-dotenv를 이용한 환경변수 불러오기
 - 교육기관 API Key 및 Base URL을 이용한 클라이언트 생성
 - Claude Sonnet 4 모델을 이용한 텍스트 생성
-- 최대 응답 토큰 수 설정
 - API 오류 유형별 예외 처리
 - API 호출 시도 횟수 관리
 
@@ -463,75 +462,79 @@ def create_client():
 ```
 
 #### ③ AI 텍스트 생성 함수
-
-- `generate_text(prompt, model, max_tokens)` : AI API 요청 및 응답 처리
+- generate_text(prompt, model, max_tokens) : 프롬프트를 API에 전달하고 생성된 텍스트를 반환
 - model : 사용할 AI 모델 (기본값: claude-sonnet-4)
 - max_tokens : 최대 응답 토큰 수 (기본값: 1024)
 - prompt : AI에게 전달할 입력 내용
-- 응답 결과 중 텍스트 블록만 추출하여 반환
-
-```python
-def generate_text(prompt, model="claude-sonnet-4", max_tokens=1024):
-    """AI API에 프롬프트를 전송하고 응답을 생성한다."""
-    global API_CALL_COUNT
-    
-    try:
-        client = create_client()
-        
-        API_CALL_COUNT += 1
-        
-        message = client.messages.create(
-            model=model,
-            max_tokens=max_tokens,
-            messages=[
-                {"role": "user", "content": prompt}
-            ]
-        )
-        
-        for block in message.content:
-            if hasattr(block, 'text'):
-                return block.text
-                
-    except Exception as e:
-        handle_api_error(e)
-        return None
-```
+- API 응답에서 텍스트 블록만 추출하여 반환
 
 #### ④ API 호출 횟수 관리
-
-- `API_CALL_COUNT` : API 호출 시도 횟수를 저장하는 전역 변수
-- `global API_CALL_COUNT` : 함수 내부에서 전역 변수 수정
+- API_CALL_COUNT : API 호출 시도 횟수를 저장하는 전역 변수
+- global API_CALL_COUNT : 함수 내부에서 전역 변수 수정
 - API 요청 직전에 호출 횟수를 1 증가
 - API 요청 성공 여부와 관계없이 시도 횟수 기록
 
-**API 호출 횟수 테스트 결과**
+```python
 
+def generate_text(prompt, model="claude-sonnet-4", max_tokens=1024):
+    """AI API에 프롬프트를 전송하고 응답을 생성한다."""
+    global API_CALL_COUNT
+    client = create_client()
+
+    try:
+        API_CALL_COUNT += 1
+
+        response = client.messages.create(
+            model=model,
+            max_tokens=max_tokens,
+            messages=[
+                {
+                    "role": "user",
+                    "content": prompt
+                }
+            ]
+        )
+
+        return "\n".join(
+            block.text
+            for block in response.content
+            if block.type == "text"
+        )
+```
+
+**API 호출 횟수 테스트 결과**
 ```zsh
-(.venv) son1732321732@c4r3s8 ai_api % python3 -c "from ai_client import generate_text, API_CALL_COUNT; result = generate_text('안녕하세요'); print(f'API 호출 시도 횟수: {API_CALL_COUNT}')"
+((.venv) ) son1732321732@c4r3s8 ai_api % python3 -c "import ai_client; result = ai_client.generate_text('안녕하세요. API 연결 테스트입니다.'); print('Claude 응답:', result); print('API 호출 시도 횟수:', ai_client.API_CALL_COUNT)"
+Claude 응답: 안녕하세요! 👋
+
+API 연결 테스트가 **정상적으로 작동**하고 있습니다! ✅
+
+연결이 성공적으로 이루어진 것 같네요. 무엇을 도와드릴까요? 😊
 API 호출 시도 횟수: 1
 ```
 
 #### ⑤ API 오류 처리
-
-API 요청 중 발생할 수 있는 오류를 유형별로 구분하고 사용자에게 이해하기 쉬운 메시지를 전달합니다.
+- API 요청 중 발생할 수 있는 오류를 유형별로 구분하고 사용자에게 이해하기 쉬운 메시지를 전달합니다.
 
 ```python
-def handle_api_error(error):
-    """API 오류를 유형별로 처리한다."""
-    from anthropic import AuthenticationError, RateLimitError, APITimeoutError, APIConnectionError, APIStatusError
-    
-    if isinstance(error, AuthenticationError):
-        print("❌ API 인증에 실패했습니다. API Key를 확인하세요.")
-    elif isinstance(error, RateLimitError):
-        print("❌ API 호출 한도를 초과했습니다. 잠시 후 다시 시도하세요.")
-    elif isinstance(error, APITimeoutError):
-        print("❌ API 응답 시간이 초과되었습니다.")
-    elif isinstance(error, APIConnectionError):
-        print("❌ API 서버에 연결할 수 없습니다. 인터넷 연결을 확인하세요.")
-    elif isinstance(error, APIStatusError):
-        print(f"❌ API 서버 오류가 발생했습니다. 상태 코드: {error.status_code}")
-    else:
-        print(f"❌ 알 수 없는 오류가 발생했습니다: {error}")
+def generate_text(prompt, model="claude-sonnet-4", max_tokens=1024):
+    ...
+    try:
+        ...
+    except AuthenticationError:
+        raise RuntimeError("API 인증에 실패했습니다. API Key를 확인하세요.")
+
+    except RateLimitError:
+        raise RuntimeError("API 호출 한도를 초과했습니다. 잠시 후 다시 시도하세요.")
+
+    except APITimeoutError:
+        raise RuntimeError("API 응답 시간이 초과되었습니다.")
+
+    except APIConnectionError:
+        raise RuntimeError("API 서버에 연결할 수 없습니다. 인터넷 연결을 확인하세요.")
+
+    except APIStatusError as e:
+        raise RuntimeError(f"API 서버 오류가 발생했습니다. 상태 코드: {e.status_code}")
 ```
 
 | 오류 유형 | 처리 내용 |
@@ -543,14 +546,35 @@ def handle_api_error(error):
 | APIStatusError | 기타 API 서버 오류 및 상태 코드 출력 |
 
 **오류 처리 테스트 결과**
+- 인증 오류 테스트 (AuthenticationError)
+```zsh
+((.venv) ) son1732321732@c4r3s8 ai_api % python3 -c "from unittest.mock import patch; from anthropic import AuthenticationError; import ai_client; fake_response = type('Response', (), {'status_code': 401, 'headers': {}, 'request': None})(); error = AuthenticationError('인증 실패 테스트', response=fake_response, body=None); patcher = patch('ai_client.create_client'); mock_client = patcher.start(); mock_client.return_value.messages.create.side_effect = error; exec(\"try:\\n ai_client.generate_text('테스트')\\nexcept RuntimeError as e:\\n print(e)\"); patcher.stop()"
+API 인증에 실패했습니다. API Key를 확인하세요.
+```
 
-| 테스트 항목 | 출력 결과 |
-|---|---|
-| 인증 오류 | ❌ API 인증에 실패했습니다. API Key를 확인하세요. |
-| 호출 한도 초과 | ❌ API 호출 한도를 초과했습니다. 잠시 후 다시 시도하세요. |
-| 응답 시간 초과 | ❌ API 응답 시간이 초과되었습니다. |
-| 서버 연결 실패 | ❌ API 서버에 연결할 수 없습니다. 인터넷 연결을 확인하세요. |
-| 기타 서버 오류 | ❌ API 서버 오류가 발생했습니다. 상태 코드: 500 |
+- API 호출 한도 초과 테스트(RateLimitError)
+```zsh
+((.venv) ) son1732321732@c4r3s8 ai_api % python3 -c "from unittest.mock import patch; from anthropic import RateLimitError; import ai_client; fake_response = type('Response', (), {'status_code': 429, 'headers': {}, 'request': None})(); error = RateLimitError('호출 한도 초과 테스트', response=fake_response, body=None); patcher = patch('ai_client.create_client'); mock_client = patcher.start(); mock_client.return_value.messages.create.side_effect = error; exec(\"try:\\n ai_client.generate_text('테스트')\\nexcept RuntimeError as e:\\n print(e)\"); patcher.stop()"
+API 호출 한도를 초과했습니다. 잠시 후 다시 시도하세요.
+```
+
+- 응답 시간 초과 테스트(APITimeoutError)
+```zsh
+((.venv) ) son1732321732@c4r3s8 ai_api % python3 -c "from unittest.mock import patch; from anthropic import APITimeoutError; import ai_client; error = APITimeoutError(request=None); patcher = patch('ai_client.create_client'); mock_client = patcher.start(); mock_client.return_value.messages.create.side_effect = error; exec(\"try:\\n ai_client.generate_text('테스트')\\nexcept RuntimeError as e:\\n print(e)\"); patcher.stop()"
+API 응답 시간이 초과되었습니다.
+```
+
+- 서버 연결 실패 테스트(APIConnectionError)
+```zsh
+((.venv) ) son1732321732@c4r3s8 ai_api % python3 -c "from unittest.mock import patch; from anthropic import APIConnectionError; import ai_client; error = APIConnectionError(request=None); patcher = patch('ai_client.create_client'); mock_client = patcher.start(); mock_client.return_value.messages.create.side_effect = error; exec(\"try:\\n ai_client.generate_text('테스트')\\nexcept RuntimeError as e:\\n print(e)\"); patcher.stop()"
+API 서버에 연결할 수 없습니다. 인터넷 연결을 확인하세요.
+```
+
+- 기타 API 서버 오류 테스트(APIStatusError)
+```zsh
+((.venv) ) son1732321732@c4r3s8 ai_api % python3 -c "from unittest.mock import patch; from anthropic import APIStatusError; import ai_client; fake_response = type('Response', (), {'status_code': 500, 'headers': {}, 'request': None})(); error = APIStatusError('서버 오류 테스트', response=fake_response, body=None); patcher = patch('ai_client.create_client'); mock_client = patcher.start(); mock_client.return_value.messages.create.side_effect = error; exec(\"try:\\n ai_client.generate_text('테스트')\\nexcept RuntimeError as e:\\n print(e)\"); patcher.stop()"
+API 서버 오류가 발생했습니다. 상태 코드: 500
+```
 
 #### ⑥ Temperature 설정 관련
 

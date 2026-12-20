@@ -35,7 +35,7 @@ def create_client():
 
 
 def generate_text(prompt, model="claude-sonnet-4", max_tokens=1024):
-
+    """AI API에 프롬프트를 전송하고 응답을 생성한다."""
     global API_CALL_COUNT
     client = create_client()
 
