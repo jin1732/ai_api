@@ -628,7 +628,7 @@ Claude 응답:
 정상 작동 중입니다. 어떤 도움이 필요하신가요?
 ```
 
-##### Temperature 설정 및 변경 테스트
+##### max_tokens 설정 및 변경 테스트
 - 동일한 프롬프트와 Temperature 설정을 유지하고 max_tokens 값만 변경하여 테스트했습니다.
 - max_tokens=100에서는 응답이 Why 항목 일부에서 종료됨
 - max_tokens=500에서는 Why 항목이 상세해지고 What 항목까지 출력됨
