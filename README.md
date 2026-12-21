@@ -607,7 +607,7 @@ def generate_text(
 | max_tokens | 100 | 100 |
 | API 호출 | 성공 | 성공 |
 
-**Temperature:0.1**
+- Temperature:0.1
 ```zsh
 ((.venv) ) son1732321732@c4r3s8 ai_api % python3 test_api.py
 API 호출 성공!
@@ -618,7 +618,9 @@ Claude 응답:
 
 무엇을 도와드릴까요?
 ```
-**Temperature:0.8**
+<dr>
+
+- Temperature:0.8
 ```zsh
 ((.venv) ) son1732321732@c4r3s8 ai_api % python3 test_api.py
 API 호출 성공!
@@ -646,7 +648,7 @@ Claude 응답:
 | 응답 길이 | 짧음 | 더 김 |
 | 응답 내용 | Why 항목 일부 | Why 상세 및 What 항목 시작 |
 
-**max_tokens:100**
+- max_tokens:100
 ```zsh
 ((.venv) ) son1732321732@c4r3s8 ai_api % python3 test_api.py
 API 호출 성공!
@@ -658,8 +660,9 @@ Claude 응답:
 - **사용자 인증 체계 구축**: 애플리케이션에 접근하는 사용자를 식별하고 관리하기 위한 기본적인 인증 시스템이 필요합니다. 
 ((.venv) ) son1732321732@c4r3s8 ai_api %
 ```
+<dr>
 
-**max_tokens:500**
+- max_tokens:500
 ```zsh
 ((.venv) ) son1732321732@c4r3s8 ai_api % python3 test_api.py
 API 호출 성공!
