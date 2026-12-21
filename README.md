@@ -465,6 +465,7 @@ def create_client():
 - generate_text(prompt, model, max_tokens) : 프롬프트를 API에 전달하고 생성된 텍스트를 반환
 - model : 사용할 AI 모델 (기본값: claude-sonnet-4)
 - max_tokens : 최대 응답 토큰 수 (기본값: 1024)
+- temperature : AI 응답의 다양성 조절 (기본값: 0.2)
 - prompt : AI에게 전달할 입력 내용
 - API 응답에서 텍스트 블록만 추출하여 반환
 
@@ -474,33 +475,9 @@ def create_client():
 - API 요청 직전에 호출 횟수를 1 증가
 - API 요청 성공 여부와 관계없이 시도 횟수 기록
 
-```python
-
-def generate_text(prompt, model="claude-sonnet-4", max_tokens=1024):
-    """AI API에 프롬프트를 전송하고 응답을 생성한다."""
-    global API_CALL_COUNT
-    client = create_client()
-
-    try:
-        API_CALL_COUNT += 1
-
-        response = client.messages.create(
-            model=model,
-            max_tokens=max_tokens,
-            messages=[
-                {
-                    "role": "user",
-                    "content": prompt
-                }
-            ]
-        )
-
-        return "\n".join(
-            block.text
-            for block in response.content
-            if block.type == "text"
-        )
-```
+**API 요청 설정**
+- temperature 값은 extra_body를 이용하여 전달
+- anthropic-version 헤더를 2023-06-01로 지정
 
 **API 호출 횟수 테스트 결과**
 ```zsh
@@ -517,7 +494,12 @@ API 호출 시도 횟수: 1
 - API 요청 중 발생할 수 있는 오류를 유형별로 구분하고 사용자에게 이해하기 쉬운 메시지를 전달합니다.
 
 ```python
-def generate_text(prompt, model="claude-sonnet-4", max_tokens=1024):
+def generate_text(
+    prompt,
+    model="claude-sonnet-4",
+    max_tokens=1024,
+    temperature=0.2
+):
     ...
     try:
         ...
@@ -576,36 +558,140 @@ API 서버에 연결할 수 없습니다. 인터넷 연결을 확인하세요.
 API 서버 오류가 발생했습니다. 상태 코드: 500
 ```
 
-#### ⑥ Temperature 설정 관련
+#### ⑥ Temperature 설정 및 파라미터 테스트
+- 기존에는 Temperature 인자를 직접 전달했을 때 API 오류가 발생하여 적용하지 않았습니다.
+- 이후 API 요청 방식을 조정하여 extra_body를 통해 Temperature 값을 전달하도록 변경했습니다.
 
-- 현재 설치된 Anthropic Python SDK의 `messages.create()` 호출에서 temperature 인자를 지원하지 않는 것을 확인
-- temperature 인자를 전달하면 오류가 발생하여 현재 구현에서는 제외
-- 모델 및 max_tokens 설정을 사용하여 API 요청 수행
+```python
+
+def generate_text(
+    prompt,
+    model="claude-sonnet-4",
+    max_tokens=1024,
+    temperature=0.2
+):
+    """AI API에 프롬프트를 전송하고 응답을 생성한다."""
+    global API_CALL_COUNT
+    client = create_client()
+
+    try:
+        API_CALL_COUNT += 1
+
+        response = client.messages.create(
+            model=model,
+            max_tokens=max_tokens,
+            messages=[
+                {
+                    "role": "user",
+                    "content": prompt
+                }
+            ],
+            extra_body={
+                "temperature": temperature
+            },
+            extra_headers={
+                "anthropic-version": "2023-06-01"
+            }
+        )
+```
+##### Temperature 설정 및 변경 테스트
+- 두 설정에서 API 응답 생성 성공
+- 응답 문구와 표현 방식에 차이가 나타남
+- 단, 두 번의 실행만으로 Temperature에 따른 일관된 변화까지 검증한 것은 아님
+
+| 항목 | 실험 A | 실험 B |
+|---|---|---|
+| Temperature | 0.1 | 0.8 |
+| max_tokens | 100 | 100 |
+| API 호출 | 성공 | 성공 |
+
+**Temperature:0.1**
+```zsh
+((.venv) ) son1732321732@c4r3s8 ai_api % python3 test_api.py
+API 호출 성공!
+Claude 응답:
+안녕하세요! 👋
+
+교육기관 Claude API 연결 테스트가 정상 작동하는 것으로 보입니다.
+
+무엇을 도와드릴까요?
+```
+**Temperature:0.8**
+```zsh
+((.venv) ) son1732321732@c4r3s8 ai_api % python3 test_api.py
+API 호출 성공!
+Claude 응답:
+안녕하세요! 👋
+
+교육기관 Claude API 연결 테스트를 확인했습니다.
+
+정상 작동 중입니다. 어떤 도움이 필요하신가요?
+```
+
+##### Temperature 설정 및 변경 테스트
+- 동일한 프롬프트와 Temperature 설정을 유지하고 max_tokens 값만 변경하여 테스트했습니다.
+- max_tokens=100에서는 응답이 Why 항목 일부에서 종료됨
+- max_tokens=500에서는 Why 항목이 상세해지고 What 항목까지 출력됨
+- max_tokens 값을 높이면 AI가 더 많은 토큰을 출력할 수 있습니다.
+- max_tokens는 최대 출력 토큰 수를 제한하며, 설정한 토큰 수만큼 반드시 출력하는 것은 아님
+
+| 항목 | 실험 A | 실험 B |
+|---|---|---|
+| Temperature | 0.2 | 0.2 |
+| max_tokens | 100 | 500 |
+| API 호출 | 성공 | 성공 |
+| 응답 길이 | 짧음 | 더 김 |
+| 응답 내용 | Why 항목 일부 | Why 상세 및 What 항목 시작 |
+
+**max_tokens:100**
+```zsh
+((.venv) ) son1732321732@c4r3s8 ai_api % python3 test_api.py
+API 호출 성공!
+Claude 응답:
+# Pull Request: 사용자 로그인 기능 구현
+
+## 1. Why (필요한 이유)
+
+- **사용자 인증 체계 구축**: 애플리케이션에 접근하는 사용자를 식별하고 관리하기 위한 기본적인 인증 시스템이 필요합니다. 
+((.venv) ) son1732321732@c4r3s8 ai_api %
+```
+
+**max_tokens:500**
+```zsh
+((.venv) ) son1732321732@c4r3s8 ai_api % python3 test_api.py
+API 호출 성공!
+Claude 응답:
+# Pull Request: 사용자 로그인 기능 구현
+
+## 1. Why (필요한 이유)
+
+- **보안 강화**: 사용자 인증 시스템을 통해 애플리케이션에 접근하는 사용자를 검증하고, 무단 접근을 방지할 수 있습니다.
+- **사용자 경험 개선**: 개인화된 서비스 제공을 위해 사용자를 식별할 수 있는 기능이 필수적입니다. 로그인을 통해 각 사용자의 데이터를 안전하게 관리할 수 있습니다.
+- **데이터 보호**: 로그인 정보 유효성 검사를 통해 잘못된 형식의 데이터 입력을 사전에 차단하고, 데이터베이스 오류를 예방합니다.
+- **사용자 편의성**: 로그인 실패 시 명확한 오류 메시지를 제공하여 사용자가 문제를 쉽게 파악하고 해결할 수 있도록 돕습니다.
+
+---
+
+## 2. What (추가된 기능)
+
+### 2-1. 사용자 로그인 기능
+- 사용자가 이메일(또는 아이디)과 비밀번호를 입력하여 로그인할 수 있습니다.
+- 로그인 성공 시 사용자 세션이 생성되고, 인증 토큰이 발급됩니다.
+- 로그인한 사용자는 보호된 페이지와 기능에 접근할 수 있습니다.
+
+### 2-2
+```
 
 #### ⑦ 구현 및 테스트 결과
-
 - 교육기관 Claude API 연결 및 응답 성공
 - 모델 및 최대 응답 토큰 설정 확인
+- Temperature 설정 전달 및 변경 테스트 성공
+- max_tokens 변경에 따른 응답 길이 차이 확인
 - API 호출 시도 횟수 증가 테스트 성공
 - 5가지 API 오류 처리 테스트 성공
 - 실제 API 호출과 가짜 오류를 이용한 테스트 구분
 
-**AI API 통합 테스트 결과**
 
-```zsh
-(.venv) son1732321732@c4r3s8 ai_api % python3 -c "from ai_client import generate_text; response = generate_text('Python에서 Git을 사용하는 간단한 예제를 보여줄래?', max_tokens=512); print(response[:200])"
-subprocess 모듈을 사용하여 Git 명령어를 실행할 수 있습니다:
-
-```python
-import subprocess
-
-# Git 명령어 실행
-result = subprocess.run(['git', 'status'], capture_output=True, text=True)
-print(result.stdout)
-```
-
-`.venv) son1732321732@c4r3s8 ai_api %
-```
 
 <br><br>
 

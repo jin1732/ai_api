@@ -34,7 +34,12 @@ def create_client():
 
 
 
-def generate_text(prompt, model="claude-sonnet-4", max_tokens=1024):
+def generate_text(
+    prompt,
+    model="claude-sonnet-4",
+    max_tokens=1024,
+    temperature=0.2
+):
     """AI API에 프롬프트를 전송하고 응답을 생성한다."""
     global API_CALL_COUNT
     client = create_client()
@@ -50,7 +55,13 @@ def generate_text(prompt, model="claude-sonnet-4", max_tokens=1024):
                     "role": "user",
                     "content": prompt
                 }
-            ]
+            ],
+            extra_body={
+                "temperature": temperature
+            },
+            extra_headers={
+                "anthropic-version": "2023-06-01"
+            }
         )
 
         return "\n".join(
@@ -72,5 +83,8 @@ def generate_text(prompt, model="claude-sonnet-4", max_tokens=1024):
         raise RuntimeError("API 서버에 연결할 수 없습니다. 인터넷 연결을 확인하세요.")
 
     except APIStatusError as e:
-        raise RuntimeError(f"API 서버 오류가 발생했습니다. 상태 코드: {e.status_code}")
+        raise RuntimeError(
+            f"API 서버 오류가 발생했습니다. "
+            f"상태 코드: {e.status_code}, 상세 내용: {e.response.text}"
+        )
 
