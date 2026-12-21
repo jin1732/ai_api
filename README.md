@@ -701,117 +701,152 @@ Claude 응답:
 
 <br><br>
 
->## 7. 프롬프트 엔지니어링
+>## 7. Commit 메시지 생성 기능
 
 #### ① 구현 파일: prompt.py
 
-##### AI가 Git Commit 메시지와 Pull Request 설명을 올바르게 생성하도록 체계적인 프롬프트를 작성합니다.
+##### Git 변경 내용을 바탕으로 AI가 적절한 Commit 메시지를 생성할 수 있도록 프롬프트를 구성하는 기능을 구현합니다.
 
-- prompt.py : 프롬프트 작성 및 관리
-- 체계적인 프롬프트 구조 설계
-- Commit 메시지 작성 프롬프트
-- Pull Request 설명 작성 프롬프트
-- 프롬프트 템플릿 관리
+- prompt.py : Commit 메시지 생성을 위한 프롬프트 작성
+- create_commit_prompt(diff) : Git 변경 내용을 입력받아 프롬프트 생성
+- Conventional Commits 형식에 따른 제목 작성 규칙 지정
+- Commit 제목과 본문 출력 형식 지정
+- 생성된 프롬프트를 ai_client.py의 generate_text() 함수에 전달하여 AI 응답 생성
 
-#### ② Commit 메시지 작성 프롬프트
-
-- Conventional Commits 형식을 따르도록 지시
-- type(scope): subject 형식 준수
-- 본문에서 변경의 이유 설명
-- 50자 이내의 주제라인 작성
-- 주제와 본문 사이에 공백 라인 삽입
+#### ② Commit 프롬프트 생성 함수
+- create_commit_prompt(diff) : Git 변경 내용을 바탕으로 Commit 메시지 생성을 요청하는 프롬프트를 반환
+- diff : Commit 메시지 생성을 위해 AI에게 전달할 Git 변경 내용
+- return f"""...""" : 여러 줄의 프롬프트 문자열 반환
+- {diff} : 실제 Git 변경 내용이 삽입되는 위치
 
 ```python
-def create_commit_prompt(git_changes):
-    """Git 변경 내용을 기반으로 Commit 메시지 프롬프트를 생성한다."""
-    
-    prompt = f"""
-다음 Git 변경 내용을 분석하여 Conventional Commits 형식의 커밋 메시지를 작성해주세요.
+def create_commit_prompt(diff):
+    """Git 변경 내용을 바탕으로 Commit 메시지 생성을 요청하는 프롬프트를 만든다."""
 
-**변경 사항:**
-{git_changes}
+    return f"""
+다음 Git 변경 내용을 분석하여 적절한 Commit 메시지를 작성해주세요.
 
-**요구사항:**
-1. type(scope): subject 형식을 따르세요
-2. 주제라인은 50자 이내로 작성하세요
-3. 주제라인과 본문 사이에 공백 라인을 삽입하세요
-4. 본문에서 변경의 이유와 의도를 설명하세요
-5. 명령형 현재형으로 작성하세요 (예: "변경한다" 아님 "변경")
+[작성 규칙]
+1. 제목은 한 줄로 작성해주세요.
+2. 제목은 50자 이내를 권장하며, 최대 72자를 넘지 않도록 해주세요.
+3. Conventional Commits 형식을 사용해주세요.
+   예: feat:, fix:, docs:, refactor:, test:
+4. 변경 사항을 명확하고 간결하게 표현해주세요.
+5. 본문은 필요한 경우에만 작성해주세요.
+6. 불필요한 설명이나 인사말은 작성하지 마세요.
 
-**가능한 type:**
-- feat: 새 기능 추가
-- fix: 버그 수정
-- docs: 문서 변경
-- style: 코드 스타일 변경 (기능 변화 없음)
-- refactor: 코드 리팩토링 (기능 변화 없음)
-- test: 테스트 추가 또는 수정
-- chore: 빌드, 패키지 매니저, CI/CD 등의 변경
+[Git 변경 내용]
+{diff}
 
-응답은 커밋 메시지만 포함하세요:
+[출력 형식]
+Commit 제목
+
+필요한 경우 변경 사항을 설명하는 본문
 """
-    return prompt.strip()
 ```
 
-#### ③ Pull Request 설명 프롬프트
+#### ③ Commit 메시지 작성 규칙
+- 제목은 한 줄로 작성
+- 제목은 50자 이내를 권장하고 최대 72자 제한
+- Conventional Commits 형식 사용
+- 주요 유형: feat, fix, docs, refactor, test
+- 변경 사항을 명확하고 간결하게 표현
+- 필요한 경우에만 본문 작성
 
-- PR 제목 작성
-- PR 본문에 변경 사항 설명
-- 테스트 계획 작성
-- 주의사항 및 주요 변경점 기록
+<dr>
 
-```python
-def create_pr_prompt(git_changes):
-    """Git 변경 내용을 기반으로 Pull Request 설명 프롬프트를 생성한다."""
-    
-    prompt = f"""
-다음 Git 변경 내용을 분석하여 Pull Request 설명을 작성해주세요.
+#### ④ 프롬프트 생성 테스트 결과
 
-**변경 사항:**
-{git_changes}
+- 함수 실행 테스트
+```zsh
+((.venv) ) son1732321732@c4r3s8 ai_api % python3 -c "from prompt import create_commit_prompt; print(create_commit_prompt('feat: 사용자 로그인 기능 추가'))"
 
-**요구사항:**
-1. 제목: 50자 이내의 명확한 한국어 제목 작성
-2. 개요: 변경 내용의 목적과 주요 사항 설명
-3. 변경 항목: 각 변경사항을 명확히 나열
-4. 테스트 계획: 테스트 방법과 검증 항목 기술
-5. 주의사항: 주의할 점이나 역호환성 문제 기록
+다음 Git 변경 내용을 분석하여 적절한 Commit 메시지를 작성해주세요.
 
-다음 형식으로 응답하세요:
+[작성 규칙]
+1. 제목은 한 줄로 작성해주세요.
+2. 제목은 50자 이내를 권장하며, 최대 72자를 넘지 않도록 해주세요.
+3. Conventional Commits 형식을 사용해주세요.
+   예: feat:, fix:, docs:, refactor:, test:
+4. 변경 사항을 명확하고 간결하게 표현해주세요.
+5. 본문은 필요한 경우에만 작성해주세요.
+6. 불필요한 설명이나 인사말은 작성하지 마세요.
 
-## 개요
-[변경의 목적과 주요 사항]
+[Git 변경 내용]
+feat: 사용자 로그인 기능 추가
 
-## 변경 항목
-- [변경사항 1]
-- [변경사항 2]
+[출력 형식]
+Commit 제목
 
-## 테스트 계획
-- [ ] [테스트 항목 1]
-- [ ] [테스트 항목 2]
-
-## 주의사항
-[있으면 작성, 없으면 "없음" 작성]
-
-응답은 위의 형식만 포함하세요:
-"""
-    return prompt.strip()
+필요한 경우 변경 사항을 설명하는 본문
 ```
+<dr>
 
-#### ④ 프롬프트 테스트 결과
-
-**Commit 메시지 프롬프트 테스트**
+- 실제 AI Commit 메시지 생성 테스트
 
 ```zsh
-(.venv) son1732321732@c4r3s8 ai_api % python3 -c "from prompt import create_commit_prompt; print(create_commit_prompt('M README.md')[:100])"
-다음 Git 변경 내용을 분석하여 Conventional Commits 형식의 커밋 메시지를 작성해주세요.
-```
+((.venv) ) son1732321732@c4r3s8 ai_api % python3 -c "from prompt import create_commit_prompt; from ai_client import generate_text; diff='사용자 로그인 기능 추가\n로그인 정보 유효성 검사 추가\n로그인 실패 오류 메시지 추가'; prompt=create_commit_prompt(diff); print('AI Commit 메시지 생성 결과:'); print(generate_text(prompt=prompt, model='claude-sonnet-4', max_tokens=300, temperature=0.2))"
+AI Commit 메시지 생성 결과:
+feat: 사용자 로그인 기능 추가
 
-**Pull Request 프롬프트 테스트**
+- 로그인 정보 유효성 검사 구현
+- 로그인 실패 오류 메시지 추가
+```
+<dr>
+
+- Git 변경 내용이 없을 때의 동작 확인
 
 ```zsh
-(.venv) son1732321732@c4r3s8 ai_api % python3 -c "from prompt import create_pr_prompt; print(create_pr_prompt('M README.md')[:100])"
-다음 Git 변경 내용을 분석하여 Pull Request 설명을 작성해주세요.
+((.venv) ) son1732321732@c4r3s8 ai_api % python3 -c "from prompt import create_commit_prompt; print(create_commit_prompt(''))"
+
+다음 Git 변경 내용을 분석하여 적절한 Commit 메시지를 작성해주세요.
+
+[작성 규칙]
+1. 제목은 한 줄로 작성해주세요.
+2. 제목은 50자 이내를 권장하며, 최대 72자를 넘지 않도록 해주세요.
+3. Conventional Commits 형식을 사용해주세요.
+   예: feat:, fix:, docs:, refactor:, test:
+4. 변경 사항을 명확하고 간결하게 표현해주세요.
+5. 본문은 필요한 경우에만 작성해주세요.
+6. 불필요한 설명이나 인사말은 작성하지 마세요.
+
+[Git 변경 내용]
+
+
+[출력 형식]
+Commit 제목
+
+필요한 경우 변경 사항을 설명하는 본문
 ```
+
+- API 오류 상황 확인
+
+```zsh
+((.venv) ) son1732321732@c4r3s8 ai_api % python3 -c "from ai_client import generate_text; from prompt import create_commit_prompt
+try:
+    print(generate_text(create_commit_prompt('로그인 기능 추가'), model='잘못된모델명', max_tokens=100, temperature=0.2))
+except RuntimeError as e:
+    print('API 오류 처리 결과:')
+    print(e)"
+API 오류 처리 결과:
+API 서버 오류가 발생했습니다. 상태 코드: 404, 상세 내용: {"type":"error","error":{"type":"not_found_error","message":"Model not found.","request_id":"pub-144b02de3c7849848935f2d6fa019e7f"},"request_id":"pub-144b02de3c7849848935f2d6fa019e7f"}
+```
+
+#### ④ 프롬프트 생성 테스트 결과
+- prompt.py Commit 프롬프트 생성 함수 구현
+- 파이썬 문법 검사 성공
+- 프롬프트 생성 및 Git 변경 내용 삽입 테스트 성공
+- Claude API를 이용한 실제 Commit 메시지 생성 성공
+- Conventional Commits 형식에 따른 제목 생성 확인
+- Git 변경 내용을 반영한 Commit 본문 생성 확인
+- 빈 Git 변경 내용 입력 시 함수 실행 확인
+- 잘못된 모델명 입력에 따른 API 오류 처리 확인
+
+**현재 구현 범위 및 한계**
+- Commit 메시지 생성을 위한 프롬프트 작성 및 AI 응답 생성까지 구현
+- 빈 변경 내용 사전 차단 기능은 미구현
+- 생성된 Commit 제목의 실제 글자 수 검증 기능은 미구현
+- Git 변경 내용 자동 수집 및 CLI 연결은 후속 단계에서 구현 예정
 
 <br><br>
 
