@@ -744,18 +744,9 @@ Commit 제목
 필요한 경우 변경 사항을 설명하는 본문
 """
 ```
-
-#### ③ Commit 메시지 작성 규칙
-- 제목은 한 줄로 작성
-- 제목은 50자 이내를 권장하고 최대 72자 제한
-- Conventional Commits 형식 사용
-- 주요 유형: feat, fix, docs, refactor, test
-- 변경 사항을 명확하고 간결하게 표현
-- 필요한 경우에만 본문 작성
-
 <dr>
 
-#### ④ 프롬프트 생성 테스트 결과
+#### ③ 프롬프트 생성 테스트 결과
 
 - 함수 실행 테스트
 ```zsh
@@ -849,6 +840,186 @@ API 서버 오류가 발생했습니다. 상태 코드: 404, 상세 내용: {"ty
 - Git 변경 내용 자동 수집 및 CLI 연결은 후속 단계에서 구현 예정
 
 <br><br>
+
+>## 8. Pull Request 설명 생성 기능
+
+#### ① 구현 파일: prompt.py
+
+##### Git 변경 내용을 바탕으로 AI가 Pull Request 제목과 설명을 생성할 수 있도록 프롬프트를 구성하는 기능을 구현합니다.
+
+- prompt.py : Pull Request 설명 생성을 위한 프롬프트 작성
+- create_pr_prompt(diff) : Git 변경 내용을 입력받아 PR 작성 프롬프트 생성
+- PR 제목 및 본문 작성 규칙 지정
+- Why, What, How to Test 세 가지 필수 항목 지정
+- 각 항목에 3개 이상의 bullet point 작성 요청
+- 기존 ai_client.py의 generate_text() 함수를 이용하여 AI 응답 생성
+<dr>
+
+#### ② PR 프롬프트 생성 함수
+- create_pr_prompt(diff) : Git 변경 내용을 바탕으로 PR 설명 생성을 요청하는 프롬프트를 반환
+- diff : PR 설명 생성을 위해 AI에게 전달할 Git 변경 내용
+- return f"""...""" : 여러 줄의 프롬프트 문자열 반환
+- {diff} : 실제 Git 변경 내용이 삽입되는 위치
+
+```python
+def create_pr_prompt(diff):
+    """Git 변경 내용을 바탕으로 Pull Request 설명 생성을 요청하는 프롬프트를 만든다."""
+
+    return f"""
+다음 Git 변경 내용을 분석하여 Pull Request 설명을 작성해주세요.
+
+[작성 규칙]
+1. PR 제목을 명확하고 간결하게 작성해주세요.
+2. PR 제목은 최대 80자를 넘지 않도록 해주세요.
+3. 다음 세 가지 항목을 반드시 포함해주세요.
+   - Why: 이 기능이나 변경이 필요한 이유
+   - What: 실제로 변경하거나 추가한 내용
+   - How to Test: 변경 사항을 확인하는 테스트 방법
+4. 각 항목에는 3개 이상의 bullet point를 작성해주세요.
+5. Git 변경 내용에 없는 사실을 임의로 만들어내지 마세요.
+6. 초보 개발자도 이해할 수 있도록 작성해주세요.
+
+[Git 변경 내용]
+{diff}
+
+[출력 형식]
+PR 제목
+
+## Why
+- 
+
+## What
+- 
+
+## How to Test
+- 
+"""
+```
+
+#### ③ PR 프롬프트 생성 테스트 결과
+
+- PR 프롬프트 함수 실행 테스트
+
+```zsh
+((.venv) ) son1732321732@c4r3s8 ai_api % python3 -c "from prompt import create_pr_prompt; print(create_pr_prompt('사용자 로그인 기능 추가\n로그인 정보 유효성 검사 추가\n로그인 실패 오류 메시지 추가'))"
+
+다음 Git 변경 내용을 분석하여 Pull Request 설명을 작성해주세요.
+
+[작성 규칙]
+1. PR 제목을 명확하고 간결하게 작성해주세요.
+2. PR 제목은 최대 80자를 넘지 않도록 해주세요.
+3. 다음 세 가지 항목을 반드시 포함해주세요.
+   - Why: 이 기능이나 변경이 필요한 이유
+   - What: 실제로 변경하거나 추가한 내용
+   - How to Test: 변경 사항을 확인하는 테스트 방법
+4. 각 항목에는 3개 이상의 bullet point를 작성해주세요.
+5. Git 변경 내용에 없는 사실을 임의로 만들어내지 마세요.
+6. 초보 개발자도 이해할 수 있도록 작성해주세요.
+
+[Git 변경 내용]
+사용자 로그인 기능 추가
+로그인 정보 유효성 검사 추가
+로그인 실패 오류 메시지 추가
+
+[출력 형식]
+PR 제목
+
+## Why
+- 
+
+## What
+- 
+
+## How to Test
+- 
+```
+
+- 실제 Claude API로 PR 설명 생성
+
+```zsh
+((.venv) ) son1732321732@c4r3s8 ai_api % python3 -c "from prompt import create_pr_prompt; from ai_client import generate_text; diff='사용자  로그인 기능 추가\n로그인 정보 유효성 검사 추가\n로그인 실패 오류 메시지 추가'; prompt=create_pr_prompt(diff); print('AI PR 설명 생성 결과:'); print(generate_text(prompt=prompt, model='claude-sonnet-4', max_tokens=1024, temperature=0.2))"
+AI PR 설명 생성 결과:
+# 사용자 로그인 기능 및 유효성 검사 구현
+
+## Why
+- 사용자가 안전하게 계정에 접근할 수 있는 로그인 기능이 필요합니다
+- 잘못된 정보로 로그인을 시도하는 경우를 사전에 방지하기 위해 유효성 검사가 필요합니다
+- 로그인 실패 시 사용자에게 명확한 오류 메시지를 제공하여 문제 상황을 이해하도록 도와야 합니다
+
+## What
+- 사용자가 아이디와 비밀번호를 입력하여 로그인할 수 있는 기능을 추가했습니다
+- 로그인 시도 전에 입력된 정보(아이디, 비밀번호 형식 등)의 유효성을 검사하는 로직을 구현했습니다
+- 로그인 실패 시 사용자에게 구체적인 오류 메시지(예: "아이디 또는 비밀번호가 일치하지 않습니다")를 표시하도록 추가했습니다
+
+## How to Test
+- 올바른 아이디와 비밀번호를 입력하여 로그인이 정상적으로 진행되는지 확인해주세요
+- 빈 칸이나 잘못된 형식의 정보를 입력했을 때 유효성 검사 오류 메시지가 표시되는지 확인해주세요
+- 존재하지 않는 아이디나 잘못된 비밀번호로 로그인을 시도했을 때 적절한 오류 메시지가 표시되는지 확인해주세요
+```
+
+- 빈 변경 내용 테스트
+
+```zsh
+((.venv) ) son1732321732@c4r3s8 ai_api % python3 -c "from prompt import create_pr_prompt; print(create_pr_prompt(''))"
+
+다음 Git 변경 내용을 분석하여 Pull Request 설명을 작성해주세요.
+
+[작성 규칙]
+1. PR 제목을 명확하고 간결하게 작성해주세요.
+2. PR 제목은 최대 80자를 넘지 않도록 해주세요.
+3. 다음 세 가지 항목을 반드시 포함해주세요.
+   - Why: 이 기능이나 변경이 필요한 이유
+   - What: 실제로 변경하거나 추가한 내용
+   - How to Test: 변경 사항을 확인하는 테스트 방법
+4. 각 항목에는 3개 이상의 bullet point를 작성해주세요.
+5. Git 변경 내용에 없는 사실을 임의로 만들어내지 마세요.
+6. 초보 개발자도 이해할 수 있도록 작성해주세요.
+
+[Git 변경 내용]
+
+
+[출력 형식]
+PR 제목
+
+## Why
+- 
+
+## What
+- 
+
+## How to Test
+- 
+```
+
+- 잘못된 모델명으로 API 오류 테스트
+
+```zsh
+((.venv) ) son1732321732@c4r3s8 ai_api % python3 -c "from ai_client import generate_text; from prompt import create_pr_prompt
+try:
+    print(generate_text(create_pr_prompt('로그인 기능 추가'), model='잘못된모델명', max_tokens=300, temperature=0.2))
+except RuntimeError as e:
+    print('PR API 오류 처리 결과:')
+    print(e)"
+PR API 오류 처리 결과:
+API 서버 오류가 발생했습니다. 상태 코드: 404, 상세 내용: {"type":"error","error":{"type":"not_found_error","message":"Model not found.","request_id":"pub-3e1656fb27064d1a9ccf6789efd0abe6"},"request_id":"pub-3e1656fb27064d1a9ccf6789efd0abe6"}
+```
+
+#### ④ 구현 및 테스트 결과
+- create_pr_prompt() 함수 구현
+- PR 프롬프트 생성 및 Git 변경 내용 삽입 테스트 성공
+- 파이썬 문법 검사 성공
+- 실제 Claude API를 이용한 PR 설명 생성 성공
+- PR 제목 생성 성공
+- Why, What, How to Test 세 가지 항목 생성 확인
+- 각 항목에 3개 이상의 bullet point 생성 확인
+- 빈 Git 변경 내용 입력 시 함수 실행 확인
+- 잘못된 모델명 입력에 따른 API 오류 처리 확인
+
+**현재 구현 범위 및 한계**
+- PR 제목과 설명 생성을 위한 프롬프트 작성 및 AI 응답 생성까지 구현
+- PR 제목 80자 제한 및 필수 항목을 실제로 검사하는 검증 기능은 미구현
+- 빈 Git 변경 내용 사전 차단 기능은 미구현
+- GitHub에 PR을 자동 등록하는 기능은 미구현
 
 >## 8. 검증 (Validation)
 
