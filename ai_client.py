@@ -34,6 +34,17 @@ def create_client():
 
 
 
+def get_api_call_count():
+    """현재까지의 API 호출 횟수를 반환한다."""
+    return API_CALL_COUNT
+
+
+def reset_api_call_count():
+    """API 호출 횟수를 초기화한다."""
+    global API_CALL_COUNT
+    API_CALL_COUNT = 0
+
+
 def generate_text(
     prompt,
     model="claude-sonnet-4",
