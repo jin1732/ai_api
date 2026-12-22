@@ -368,13 +368,12 @@ test_git_integration.py
 
 **Safe Mode 테스트**
 ```zsh
-son1732321732@c4r3s8 ai_api % python3 -c "from security import confirm_safe_mode; print(confirm_safe_mode())"
+((.venv) ) son1732321732@c4r3s8 ai_api % python3 -c 'from security import confirm_safe_mode; print("승인 결과:", confirm_safe_mode())'
 변경 내용을 AI API로 전송하시겠습니까? (y/n): y
-True
-son1732321732@c4r3s8 ai_api % python3 -c "from security import confirm_safe_mode; print(confirm_safe_mode())"
+승인 결과: True
+((.venv) ) son1732321732@c4r3s8 ai_api % python3 -c 'from security import confirm_safe_mode; print("승인 결과:", confirm_safe_mode())'
 변경 내용을 AI API로 전송하시겠습니까? (y/n): n
-False
-son1732321732@c4r3s8 ai_api % 
+승인 결과: False
 ```
 
 #### ③ 민감정보 마스킹
@@ -385,8 +384,8 @@ son1732321732@c4r3s8 ai_api %
 
 **민감정보 마스킹 테스트**
 ```zsh
-son1732321732@c4r3s8 ai_api % python3 -c "from security import mask_sensitive_data; print(mask_sensitive_data('API_KEY=sk-ant-123456 password=mysecret123 token=abc123'))"
-API_KEY=[MASKED] password=[MASKED] token=[MASKED]
+((.venv) ) son1732321732@c4r3s8 ai_api % python3 -c 'from security import mask_sensitive_data; text = "api_key=abc123 password=pass123 token=xyz789"; print(mask_sensitive_data(text))'
+api_key=[MASKED] password=[MASKED] token=[MASKED]
 ```
 
 #### ④ Diff 전송량 제한
@@ -397,7 +396,7 @@ API_KEY=[MASKED] password=[MASKED] token=[MASKED]
 
 **Diff 전송량 제한 테스트**
 ```zsh
-son1732321732@c4r3s8 ai_api % python3 -c "from security import limit_diff_size; result = limit_diff_size('A' * 20, max_chars=10); print(result)"
+((.venv) ) son1732321732@c4r3s8 ai_api % python3 -c 'from security import limit_diff_size; diff = "A" * 20; result = limit_diff_size(diff, max_chars=10); print(result); print("결과 길이:", len(result))'
 AAAAAAAAAA
 
 [Diff 내용이 길어 일부 생략되었습니다.]
@@ -411,7 +410,7 @@ AAAAAAAAAA
 
 **보안 기능 통합 테스트**
 ```zsh
-son1732321732@c4r3s8 ai_api % python3 -c "from security import confirm_safe_mode, mask_sensitive_data, limit_diff_size; print('1. Safe Mode:', confirm_safe_mode()); print('2. Masking:', mask_sensitive_data('API_KEY=secret123 password=abc123 token=xyz789')); print('3. Diff Limit:', limit_diff_size('A' * 20, max_chars=10))"
+((.venv) ) son1732321732@c4r3s8 ai_api % python3 -c "from security import confirm_safe_mode, mask_sensitive_data, limit_diff_size; print('1. Safe Mode:', confirm_safe_mode()); print('2. Masking:', mask_sensitive_data('API_KEY=secret123 password=abc123 token=xyz789')); print('3. Diff Limit:', limit_diff_size('A' * 20, max_chars=10))"
 변경 내용을 AI API로 전송하시겠습니까? (y/n): y
 1. Safe Mode: True
 2. Masking: API_KEY=[MASKED] password=[MASKED] token=[MASKED]
@@ -1192,314 +1191,335 @@ False
 
 <br><br>
 
->## 9. 메인 프로그램 (Main)
-
-#### ① 구현 파일: main.py
+>## 10. 통합 테스트(Integration Test)
 
 ##### 프로젝트의 모든 모듈을 연결하여 하나의 완전한 CLI 도구로 작동하게 합니다.
 
-- main.py : 프로그램의 진입점 및 전체 흐름 제어
-- 명령행 인자 파싱
-- 각 모듈의 함수 호출 및 결과 처리
-- 에러 처리 및 로깅
-- 사용자 상호작용
+#### ① 테스트 실행 완료
 
-#### ② 프로그램 흐름
+| 테스트 파일 | 테스트 실행 결과 |
+|---|---|
+| test_git_integration.py | 실행 완료 |
+| test_api.py | 실행 완료 |
+| test_parameters.py | 실행 완료 |
 
+#### ② 미실행 파일별 테스트 기능 검증
+
+- test_ai_validation.py : Claude API를 실제 호출하고, 응답에서 PR 제목과 설명을 분리하여 검증
+
+```zsh
+((.venv) ) son1732321732@c4r3s8 ai_api % python3 test_ai_validation.py
+======================================================================
+AI API + Output Validation 통합 테스트
+======================================================================
+
+1. PR 프롬프트 생성
+✓ 성공
+
+2. Claude API 호출
+✓ 성공
+
+3. AI 응답
+----------------------------------------------------------------------
+# 사용자 로그인 기능 및 유효성 검사 구현
+
+## Why
+- 사용자가 안전하게 애플리케이션에 접근할 수 있는 로그인 기능이 필요합니다
+- 잘못된 로그인 정보 입력을 사전에 방지하기 위해 유효성 검사가 필수적입니다
+- 로그인 실패 시 사용자에게 명확한 오류 메시지를 제공하여 사용성을 개선해야 합니다
+
+## What
+- src/login.py 파일에 사용자 로그인 기능을 새로 추가했습니다
+- 로그인 시 입력된 정보(아이디, 비밀번호 등)의 유효성을 검사하는 로직을 구현했습니다
+- 로그인 실패 시 사용자가 이해하기 쉬운 오류 메시지를 표시하도록 추가했습니다
+
+## How to Test
+- 올바른 사용자 정보로 로그인을 시도하여 정상적으로 로그인되는지 확인해주세요
+- 빈 입력값이나 잘못된 형식의 정보로 로그인을 시도하여 유효성 검사가 작동하는지 확인해주세요
+- 존재하지 않는 사용자 정보로 로그인을 시도하여 적절한 오류 메시지가 표시되는지 확인해주세요
+----------------------------------------------------------------------
+
+4. Output Validation
+----------------------------------------------------------------------
+PR 제목 검증: True
+PR 설명 검증: True
+✓ 전체 검증 성공
+
+======================================================================
+통합 테스트 완료!
+======================================================================
 ```
-1. 환경변수 로드 (.env 파일)
-   ↓
-2. Git 변경사항 수집 (git_utils.py)
-   ↓
-3. 보안 확인
-   ├─ 민감정보 마스킹 (security.py)
-   ├─ Diff 전송량 제한 (security.py)
-   └─ 사용자 승인 (Safe Mode)
-   ↓
-4. 프롬프트 생성 (prompt.py)
-   ├─ Commit 메시지 프롬프트
-   └─ PR 설명 프롬프트
-   ↓
-5. AI API 호출 (ai_client.py)
-   ├─ Commit 메시지 생성
-   └─ PR 설명 생성
-   ↓
-6. 결과 검증 (validator.py)
-   ├─ Commit 메시지 검증
-   └─ PR 설명 검증
-   ↓
-7. 결과 출력
-   ├─ 생성된 Commit 메시지 표시
-   └─ 생성된 PR 설명 표시
-```
 
-#### ③ 메인 함수 구현
+- test_parameters.py : AI API의 max_tokens와 프롬프트 내용을 조절하여 AI 응답의 길이와 상세 수준이 어떻게 달라지는지 확인
+
+```zsh
+((.venv) ) son1732321732@c4r3s8 ai_api % python3 test_parameters.py
+======================================================================
+🔬 TEST 1: max_tokens 변경에 따른 출력 길이 차이
+======================================================================
+
+📌 짧음 (50 tokens)
+   max_tokens=50
+----------------------------------------------------------------------
+   출력: # Python 리스트(List) 완벽 가이드
+
+## 1. 리스트란?
+리스트는 **순서가 있는 변경 가능한 
+   단어 수: 13
+
+📌 중간 (150 tokens)
+   max_tokens=150
+----------------------------------------------------------------------
+   출력: # Python 리스트(List) 완벽 가이드
+
+## 1. 리스트란?
+리스트는 **순서가 있는 변경 가능한 컬렉션**으로, 여러 데이터를 하나의 변수에 저장할 수 있습니다.
 
 ```python
-from dotenv import load_dotenv
-from git_utils import get_git_changes
-from security import confirm_safe_mode, mask_sensitive_data, limit_diff_size
-from ai_client import generate_text
-from prompt import create_commit_prompt, create_pr_prompt
-from validator import validate_commit_message, validate_pr_description
+# 리스트 생성
+fruits = ["apple", "banana", "cherry"]
+numbers = [1, 2, 3, 4, 5]
+mixed = [1, "hello", 3.14, True]  # 다양한
+   단어 수: 45
 
-def main():
-    """프로그램의 메인 함수"""
-    
-    # 1. 환경변수 로드
-    load_dotenv()
-    
-    print("\n" + "="*60)
-    print("AI 기반 Git 커밋/PR 자동 생성기")
-    print("="*60 + "\n")
-    
-    # 2. Git 변경사항 수집
-    print("📌 Git 변경사항을 수집 중입니다...")
-    changes = get_git_changes()
-    
-    if not changes:
-        print("❌ 커밋할 변경사항이 없습니다.")
-        return
-    
-    print(f"✓ 변경사항 수집 완료 ({len(changes['status'].splitlines())}개 파일)")
-    
-    # 3. 보안 확인
-    print("\n🔒 보안 검사 중입니다...")
-    
-    # 민감정보 마스킹
-    masked_diff = mask_sensitive_data(changes['diff'])
-    
-    # Diff 전송량 제한
-    limited_diff = limit_diff_size(masked_diff)
-    
-    # Safe Mode - 사용자 승인
-    if not confirm_safe_mode():
-        print("❌ 사용자가 전송을 거부했습니다.")
-        return
-    
-    print("✓ 보안 검사 완료")
-    
-    # 4. 프롬프트 생성
-    print("\n✍️  프롬프트를 생성 중입니다...")
-    
-    commit_prompt = create_commit_prompt(limited_diff)
-    pr_prompt = create_pr_prompt(limited_diff)
-    
-    print("✓ 프롬프트 생성 완료")
-    
-    # 5. AI API 호출
-    print("\n🤖 AI API에 요청 중입니다...")
-    
-    commit_message = generate_text(commit_prompt)
-    pr_description = generate_text(pr_prompt)
-    
-    if not commit_message or not pr_description:
-        print("❌ AI API 요청에 실패했습니다.")
-        return
-    
-    print("✓ AI 응답 수신 완료")
-    
-    # 6. 결과 검증
-    print("\n✔️  결과를 검증 중입니다...")
-    
-    commit_valid, commit_msg = validate_commit_message(commit_message)
-    pr_valid, pr_msg = validate_pr_description(pr_description)
-    
-    if not commit_valid:
-        print(f"⚠️  커밋 메시지 검증 경고: {commit_msg}")
-    else:
-        print(f"✓ 커밋 메시지 검증: {commit_msg}")
-    
-    if not pr_valid:
-        print(f"⚠️  PR 설명 검증 경고: {pr_msg}")
-    else:
-        print(f"✓ PR 설명 검증: {pr_msg}")
-    
-    # 7. 결과 출력
-    print("\n" + "="*60)
-    print("📝 생성된 Commit 메시지")
-    print("="*60)
-    print(commit_message)
-    
-    print("\n" + "="*60)
-    print("📄 생성된 PR 설명")
-    print("="*60)
-    print(pr_description)
-    
-    print("\n" + "="*60)
-    print("✨ 완료!")
-    print("="*60 + "\n")
+📌 길음 (500 tokens)
+   max_tokens=500
+----------------------------------------------------------------------
+   출력: # Python 리스트(List) 완벽 가이드
 
-if __name__ == "__main__":
-    main()
+## 1. 리스트란?
+리스트는 **순서가 있는 변경 가능한 컬렉션**으로, 여러 데이터를 하나의 변수에 저장할 수 있습니다.
+
+```python
+# 리스트 생성
+fruits = ["apple", "banana", "cherry"]
+numbers = [1, 2, 3, 4, 5]
+mixed = [1, "hello", 3.14, True]  # 다양한 타입 혼합 가능
+empty = []  # 빈 리스트
 ```
-
-#### ④ 메인 프로그램 실행 결과
-
-```zsh
-(.venv) son1732321732@c4r3s8 ai_api % python3 main.py
-
-============================================================
-AI 기반 Git 커밋/PR 자동 생성기
-============================================================
-
-📌 Git 변경사항을 수집 중입니다...
-✓ 변경사항 수집 완료 (3개 파일)
-
-🔒 보안 검사 중입니다...
-변경 내용을 AI API로 전송하시겠습니까? (y/n): y
-✓ 보안 검사 완료
-
-✍️  프롬프트를 생성 중입니다...
-✓ 프롬프트 생성 완료
-
-🤖 AI API에 요청 중입니다...
-✓ AI 응답 수신 완료
-
-✔️  결과를 검증 중입니다...
-✓ 커밋 메시지 검증: 유효한 커밋 메시지입니다.
-✓ PR 설명 검증: 유효한 PR 설명입니다.
-
-============================================================
-📝 생성된 Commit 메시지
-============================================================
-feat: AI API 통합 및 보안 기능 추가
-
-이 커밋은 Anthropic Claude API를 연결하고 Git 변경 내용을
-자동으로 처리하는 기능을 추가합니다.
-
-- Anthropic Python SDK 2.20.0 연동
-- 환경변수 기반 API Key 관리
-- Claude Sonnet 4 모델 활용
-- API 오류 유형별 처리
-
-============================================================
-📄 생성된 PR 설명
-============================================================
-## 개요
-Anthropic Claude API를 활용한 AI 기반 커밋/PR 생성 기능을 추가합니다.
-이를 통해 사용자는 간단한 명령어로 자동화된 커밋 메시지와 PR 설명을 생성할 수 있습니다.
-
-## 변경 항목
-- AI 클라이언트 모듈 (ai_client.py) 구현
-- 프롬프트 엔지니어링 모듈 (prompt.py) 구현
-- 검증 모듈 (validator.py) 구현
-- 메인 프로그램 (main.py) 구현
-
-## 테스트 계획
-- [ ] API 연결 테스트
-- [ ] Commit 메시지 형식 검증
-- [ ] PR 설명 구조 검증
-- [ ] 보안 기능 테스트
-
-## 주의사항
-API Key는 .env 파일에 안전하게 저장하고, 절대 Git에 커밋하지 마세요.
-
-============================================================
-✨ 완료!
-============================================================
-```
-
-<br><br>
-
->## 10. 프로젝트 완성 및 최종 테스트
-
-#### ① 전체 모듈 통합 테스트
-
-**테스트 환경:**
-- Python 3.12.13
-- Anthropic SDK 2.20.0
-- 교육기관 Claude API
-
-**통합 테스트 결과:**
-
-| 모듈 | 기능 | 상태 |
-|---|---|---|
-| git_utils.py | Git 변경사항 수집 | ✓ 완료 |
-| security.py | 민감정보 보호 및 Safe Mode | ✓ 완료 |
-| ai_client.py | Claude API 연동 | ✓ 완료 |
-| prompt.py | 프롬프트 엔지니어링 | ✓ 완료 |
-| validator.py | 결과 검증 | ✓ 완료 |
-| main.py | 전체 흐름 제어 | ✓ 완료 |
-
-#### ② 최종 프로젝트 구조
-
-```
-ai_api/
-├── .env                     # API Key 환경변수 (Git 제외)
-├── .env.example             # 환경변수 설정 예시
-├── .gitignore               # Git 제외 파일 설정
-├── .venv/                   # Python 가상환경 (Git 제외)
-├── git_utils.py             # Git 변경사항 수집 ✓
-├── security.py              # 보안 기능 (Safe Mode, 마스킹) ✓
-├── ai_client.py             # Claude API 연동 ✓
-├── prompt.py                # 프롬프트 엔지니어링 ✓
-├── validator.py             # 결과 검증 ✓
-├── main.py                  # 메인 프로그램 ✓
-├── test_api.py              # API 연결 테스트
-├── requirements.txt         # Python 패키지 목록
-├── images/                  # 프로젝트 스크린샷
-│   └── claude-api-success.png
-└── README.md                # 프로젝트 문서 (이 파일)
-```
-
-#### ③ 실행 방법
-
-**1단계: 가상환경 활성화**
-```zsh
-source .venv/bin/activate
-```
-
-**2단계: 프로그램 실행**
-```zsh
-python3 main.py
-```
-
-**3단계: Safe Mode 승인**
-```
-변경 내용을 AI API로 전송하시겠습니까? (y/n): y
-```
-
-**4단계: 결과 확인**
-- 생성된 Commit 메시지 확인
-- 생성된 PR 설명 확인
-
-#### ④ 주요 기능 요약
-
-✨ **자동 Commit 메시지 생성**
-- Conventional Commits 형식 준수
-- 변경의 이유와 의도 설명
-- 50자 이내의 주제라인
-
-✨ **자동 PR 설명 생성**
-- 구조화된 PR 본문
-- 변경 항목 명확히 기술
-- 테스트 계획 포함
-
-✨ **보안 기능**
-- 민감정보 자동 마스킹
-- Diff 전송량 제한
-- Safe Mode 사용자 승인
-
-✨ **오류 처리**
-- API 오류 유형별 메시지 처리
-- 명확한 사용자 피드백
-
-#### ⑤ 프로젝트 완성 체크리스트
-
-- [x] Python 환경 구성
-- [x] Anthropic SDK 설치
-- [x] Git 변경사항 수집 모듈 개발
-- [x] 보안 기능 모듈 개발
-- [x] AI API 연동 모듈 개발
-- [x] 프롬프트 엔지니어링
-- [x] 결과 검증 모듈 개발
-- [x] 메인 프로그램 개발
-- [x] 전체 모듈 통합 테스트
-- [x] README 문서 작성
 
 ---
 
-**작성 일자:** 2026-12-18  
-**최종 수정:** 2026-12-18  
-**상태:** ✅ 프로젝트 완료
+## 2. 리스트의 주요 특징
+
+| 특징 | 설명 |
+|------|------|
+| **순서 있음** | 인덱스로 접근 가능 |
+| **변경 가능** | 요소 추가, 수정, 삭제 가능 |
+| **중복 허용** | 같은 값 여러 개 저장 가능 |
+| **다양한 타입** | 서로 다른 데이터 타입 혼합 가능 |
+
+---
+
+## 3. 인덱싱과 슬라이싱
+
+```python
+fruits = ["apple", "banana", "cherry", "date"]
+
+# 인덱싱 (0부터 시작)
+print(fruits[0])      # apple
+print(fruits[-1])     # date (마지막 요소)
+print(fruits[-2])     # cherry (끝에서 두 번째)
+
+# 슬라이싱
+print(fruits[1:3])    # ['banana', 'cherry']
+print(fruits[:2])     # ['apple', 'banana']
+print(fruits[2:])     # ['cherry', 'date']
+print(fruits[::2])    
+   단어 수: 152
+
+======================================================================
+✅ 결론: max_tokens가 클수록 더 긴 답변을 받을 수 있습니다.
+======================================================================
+
+
+======================================================================
+🔬 TEST 2: 프롬프트 조절로 디테일 차이 테스트
+======================================================================
+
+📌 간단한 설명 (디테일 낮음)
+   프롬프트: Python의 for 루프를 간단히 한 문장으로 설명해주세요....
+   max_tokens=100
+----------------------------------------------------------------------
+   출력: # Python의 for 루프
+
+**for 루프는 리스트, 문자열, 범위 등의 시퀀스에서 항목을 하나씩 꺼내어 반복 실행하는 구문입니다.**
+
+## 간단한 예시
+
+```python
+for i in range(5):
+    print(i)  # 0,
+   단어 수: 28
+
+📌 상세한 설명 (디테일 높음)
+   프롬프트: Python의 for 루프에 대해 다음을 포함하여 자세히 설명해주세요:
+1. 기본 문법
+2. 사용 예시
+3....
+   max_tokens=300
+----------------------------------------------------------------------
+   출력: # Python for 루프 완벽 가이드
+
+## 1. 기본 문법
+
+```python
+# 기본 형태
+for 변수 in 반복가능한객체:
+    실행할 코드
+    
+# 예시
+for i in [1, 2, 3]:
+    print(i)
+```
+
+### 들여쓰기(Indentation)의 중요성
+```python
+for i in range(3):
+    print("루프 내부")  # 들여쓰기 필수
+print("루프 외부")      # 들여쓰기 없음
+```
+
+---
+
+## 2. 사용 예시
+
+### 2.1 리스트 순회
+```python
+fruits = ["사과", "바나나", "딸기"]
+
+for fruit in fruits:
+    print(fruit)
+# 출력:
+# 사과
+# 바나나
+# 딸기
+```
+
+### 2.2 문자열 순회
+```python
+word = "Python"
+
+for char in word:
+    print(char)
+# 출력: P, y, t, h, o, n (각각
+   단어 수: 100
+
+======================================================================
+✅ 결론: 프롬프트 조절로 출력의 디테일을 제어할 수 있습니다.
+======================================================================
+
+
+======================================================================
+🔬 TEST 3: max_tokens + 프롬프트 조절 조합 테스트
+======================================================================
+
+📌 짧고 단순
+   프롬프트: Git이란 무엇인가요?
+   max_tokens=80
+----------------------------------------------------------------------
+   출력: # Git이란?
+
+Git은 **분산 버전 관리 시스템(Distributed Version Control System)**입니다.
+
+## 주요 특징
+
+### 1. **버전 관리**
+- 코드의 변경 이력을 추적
+- 이전 버전으로 
+   단어 수: 25
+
+📌 길고 상세
+   프롬프트: Git의 개념, 사용 방법, 주요 명령어를 자세히 설명해주세요.
+   max_tokens=300
+----------------------------------------------------------------------
+   출력: # Git 완벽 가이드
+
+## 1. Git의 개념
+
+### Git이란?
+**분산 버전 관리 시스템(DVCS)**으로, 코드의 변경 이력을 추적하고 관리합니다.
+
+```
+중앙집중식 VCS (SVN)          분산식 VCS (Git)
+    Server                    Server
+      ↕                      ↙  ↓  ↖
+   Client              Client Client Client
+                      (각자 완전한 저장소)
+```
+
+### 주요 특징
+- **분산 관리**: 각 개발자가 완전한 저장소 보유
+- **빠른 속도**: 로컬에서 대부분의 작업 수행
+- **브랜치 용이**: 가볍고 빠른 브랜치 생성
+- **병합 기능**: 효율적인 코드 통합
+
+---
+
+## 2. Git의 작동 원리
+
+### 3가지 영역 (Three States)
+
+```
+Working Directory  →  Staging Area  →  Repository
+   단어 수: 90
+
+======================================================================
+✅ 결론: max_tokens와 프롬프트를 함께 조절하면 출력을 최적화할 수 있습니다.
+======================================================================
+
+
+🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉
+
+모든 테스트 완료!
+API 호출 성공적으로 완료되었습니다.
+```
+
+**max_tokens 변경 테스트**
+  50 tokens: 13단어 출력 / 150 tokens: 45단어 출력 / 500 tokens: 152단어 출력
+
+**프롬프트 상세 수준 변경 테스트**
+  간단한 프롬프트: 28단어 출력 / 상세한 프롬프트: 100단어 출력
+
+**max_tokens와 프롬프트 조합 테스트**
+  짧고 단순한 프롬프트 (80 tokens): 25단어 출력 / 길고 상세한 프롬프트 (300 tokens): 90단어 출력
+
+
+- test_security.py :  AI API에 Git 변경 내용을 전달하기 전에 민감정보를 보호하고 입력 데이터의 크기를 제한하는 기능을 검증
+
+```zsh
+(.venv) son1732321732@c4r2s8 ai_api % python3 test_security.py
+======================================================================
+Security 통합 테스트
+======================================================================
+
+1. mask_sensitive_data() 테스트
+----------------------------------------------------------------------
+원본 내용: api_key=abc123 password=pass123 token=xyz789
+마스킹 결과: api_key=[MASKED] password=[MASKED] token=[MASKED]
+✓ 성공
+
+2. limit_diff_size() 테스트
+----------------------------------------------------------------------
+원본 글자 수: 20
+제한된 결과:
+AAAAAAAAAA
+
+[Diff 내용이 길어 일부 생략되었습니다.]
+✓ 성공
+
+3. confirm_safe_mode() 테스트
+----------------------------------------------------------------------
+변경 내용을 AI API로 전송하시겠습니까? (y/n): 승인 결과: True
+✓ 전송 승인
+
+======================================================================
+Security 테스트 완료!
+======================================================================
+```
+
+**테스트 결과:**
+- ✅ 민감정보 마스킹: `api_key`, `password`, `token` 등이 `[MASKED]`로 처리됨
+- ✅ Diff 크기 제한: 20글자 → 10글자로 제한됨
+- ✅ 사용자 승인 프롬프트: 사용자 입력(y/n)에 따라 승인/거부 결정
+
