@@ -176,7 +176,101 @@ ai_api/
 
 <br><br>
 
->## 4. Git Integration
+>## 4. CLI 사용 방법
+
+#### 프로그램 실행
+프로젝트 루트 디렉토리에서 다음 명령어를 실행합니다.
+
+```zsh
+# 기본 실행 (Commit 메시지 + PR 설명 모두 생성)
+python main.py
+
+# 도움말 보기
+python main.py --help
+```
+
+#### CLI 옵션
+
+| 옵션 | 설명 | 기본값 |
+|------|------|--------|
+| `command` | 생성할 항목: `commit`(커밋만), `pr`(PR만), `all`(모두) | `all` |
+| `-model` | 사용할 AI 모델 | `claude-sonnet-4` |
+| `-temperature` | 모델의 창의성 수준 (0.0~1.0) | `0.2` |
+| `-max-tokens` | 최대 생성 토큰 수 | `2000` |
+
+#### 사용 예시
+
+```zsh
+# 1. Commit 메시지만 생성
+python main.py commit
+
+# 2. PR 설명만 생성
+python main.py pr
+
+# 3. 모두 생성 (기본값)
+python main.py all
+
+# 4. 커스텀 모델로 실행
+python main.py -model claude-opus -temperature 0.3
+
+# 5. 많은 토큰으로 더 상세한 설명 생성
+python main.py all -max-tokens 3000
+
+# 6. 창의성을 높여서 실행
+python main.py commit -temperature 0.7
+
+# 7. 모든 옵션 커스터마이징
+python main.py all -model claude-opus -temperature 0.5 -max-tokens 2500
+```
+
+#### 실행 흐름
+
+```
+1단계: Git 변경 내용 수집
+  ├─ git status 실행
+  ├─ git diff 실행
+  └─ 미추적 파일 확인
+
+2단계: 보안 처리
+  ├─ 민감정보 마스킹 (API Key, 비밀번호 등)
+  └─ Diff 크기 제한 (최대 길이 제한)
+
+3단계: 사용자 승인
+  └─ "AI API로 전송하시겠습니까?" 프롬프트
+
+4단계: AI 생성 (command 옵션에 따라)
+  ├─ Commit 메시지 생성
+  └─ PR 설명 생성 (Why/What/How to Test 포함)
+
+5단계: 검증 및 출력
+  ├─ 형식 검증 (길이, 필수 항목)
+  └─ 최종 결과 출력
+
+6단계: API 호출 통계 출력
+  └─ 총 API 호출 횟수 표시
+```
+
+#### 출력 예시
+
+```
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📌 생성된 Commit 메시지
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+feat: AI API 연동 기능 추가
+
+- ai_client.py에 API 호출 함수 구현
+- 환경변수로 API Key 관리
+- 에러 처리 추가
+──────────────────────────────────────────────────────────────
+
+📊 API 호출 통계:
+  - 총 API 호출 횟수: 2회
+  - 호출 상태: ✓ 완료
+```
+
+<br><br>
+
+>## 5. Git Integration
 
 ##### Git 저장소에서 커밋되지 않은 변경 사항을 수집하여 AI가 Commit 메시지와 Pull Request 설명을 생성할 수 있도록 데이터를 준비합니다.
 
@@ -355,7 +449,7 @@ test_git_integration.py
 
 <br><br>
 
->## 5. Security - 민감정보 보호
+## 6. Security - 민감정보 보호
 
 ##### Git 변경 내용을 AI API로 전달하기 전에 민감정보를 보호하고, 전송량을 제한하며, 사용자의 전송 승인을 받는 보안 기능을 구현합니다.
 
@@ -427,7 +521,7 @@ AAAAAAAAAA
 
 <br><br>
 
->## 6. AI API Integration
+## 7. AI API Integration
 
 ##### Anthropic Claude API를 연결하고 Git 변경 내용 등을 프롬프트로 전달하여 AI 응답을 생성하는 기능을 구현합니다.
 
@@ -701,7 +795,7 @@ Claude 응답:
 
 <br><br>
 
->## 7. Commit 메시지 생성 기능
+## 8. Commit 메시지 생성 기능
 
 ##### Git 변경 내용을 바탕으로 AI가 적절한 Commit 메시지를 생성할 수 있도록 프롬프트를 구성하는 기능을 구현합니다.
 
@@ -840,7 +934,7 @@ API 서버 오류가 발생했습니다. 상태 코드: 404, 상세 내용: {"ty
 
 <br><br>
 
->## 8. Pull Request 설명 생성 기능
+## 9. Pull Request 설명 생성 기능
 
 ##### Git 변경 내용을 바탕으로 AI가 Pull Request 제목과 설명을 생성할 수 있도록 프롬프트를 구성하는 기능을 구현합니다.
 
@@ -1021,7 +1115,7 @@ API 서버 오류가 발생했습니다. 상태 코드: 404, 상세 내용: {"ty
 
 <br><br>
 
->## 9. 검증 (Validation)
+## 10. 검증 (Validation)
 
 ##### AI가 생성한 Commit 메시지와 Pull Request 설명이 정해진 작성 규칙을 충족하는지 검사하는 기능을 구현했습니다.
 
@@ -1197,7 +1291,7 @@ False
 
 <br><br>
 
->## 10. 통합 테스트(Integration Test)
+## 11. 통합 테스트(Integration Test)
 
 ##### 프로젝트의 각 모듈을 연결하여 AI Commit Message & PR Description Generator가 하나의 CLI 도구로 작동하도록 통합 테스트를 진행합니다.
 
