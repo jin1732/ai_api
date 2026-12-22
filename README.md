@@ -1430,3 +1430,5 @@ PR 설명 검증: True
   사용자 승인 후 AI API 호출 성공<dr>
   Commit 메시지 생성 및 검증 통과<dr>
   PR 설명 생성 및 검증 통과<dr>
+
+![Main.py Workflow](images/Main.py%20Workflow.png)
