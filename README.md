@@ -172,10 +172,9 @@ ai_api/
 
 >## 4. Git Integration
 
-#### ① 구현 파일: git_utils.py
-
 ##### Git 저장소에서 커밋되지 않은 변경 사항을 수집하여 AI가 Commit 메시지와 Pull Request 설명을 생성할 수 있도록 데이터를 준비합니다.
 
+#### ① 구현 파일: git_utils.py
 - **git_utils.py** : Git 변경 상태 및 파일 내용 수집
 - subprocess를 이용한 Git 명령어 실행
 - git status --short를 이용한 변경 파일 상태 확인
@@ -352,10 +351,9 @@ test_git_integration.py
 
 >## 5. Security - 민감정보 보호
 
-#### ① 구현 파일: security.py
-
 ##### Git 변경 내용을 AI API로 전달하기 전에 민감정보를 보호하고, 전송량을 제한하며, 사용자의 전송 승인을 받는 보안 기능을 구현합니다.
 
+#### ① 구현 파일: security.py
 - security.py : 보안 기능 구현
 - Safe Mode를 이용한 AI API 전송 전 사용자 확인
 - API Key, Password, Token 등 민감정보 마스킹
@@ -426,10 +424,9 @@ son1732321732@c4r3s8 ai_api % python3 -c "from security import confirm_safe_mode
 
 >## 6. AI API Integration
 
-#### ① 구현 파일: ai_client.py
-
 ##### Anthropic Claude API를 연결하고 Git 변경 내용 등을 프롬프트로 전달하여 AI 응답을 생성하는 기능을 구현합니다.
 
+#### ① 구현 파일: ai_client.py
 - **ai_client.py** : AI API 연결 및 응답 처리
 - python-dotenv를 이용한 환경변수 불러오기
 - 교육기관 API Key 및 Base URL을 이용한 클라이언트 생성
@@ -697,16 +694,13 @@ Claude 응답:
 - 5가지 API 오류 처리 테스트 성공
 - 실제 API 호출과 가짜 오류를 이용한 테스트 구분
 
-
-
 <br><br>
 
 >## 7. Commit 메시지 생성 기능
 
-#### ① 구현 파일: prompt.py
-
 ##### Git 변경 내용을 바탕으로 AI가 적절한 Commit 메시지를 생성할 수 있도록 프롬프트를 구성하는 기능을 구현합니다.
 
+#### ① 구현 파일: prompt.py
 - prompt.py : Commit 메시지 생성을 위한 프롬프트 작성
 - create_commit_prompt(diff) : Git 변경 내용을 입력받아 프롬프트 생성
 - Conventional Commits 형식에 따른 제목 작성 규칙 지정
@@ -843,10 +837,9 @@ API 서버 오류가 발생했습니다. 상태 코드: 404, 상세 내용: {"ty
 
 >## 8. Pull Request 설명 생성 기능
 
-#### ① 구현 파일: prompt.py
-
 ##### Git 변경 내용을 바탕으로 AI가 Pull Request 제목과 설명을 생성할 수 있도록 프롬프트를 구성하는 기능을 구현합니다.
 
+#### ① 구현 파일: prompt.py
 - prompt.py : Pull Request 설명 생성을 위한 프롬프트 작성
 - create_pr_prompt(diff) : Git 변경 내용을 입력받아 PR 작성 프롬프트 생성
 - PR 제목 및 본문 작성 규칙 지정
@@ -1021,89 +1014,181 @@ API 서버 오류가 발생했습니다. 상태 코드: 404, 상세 내용: {"ty
 - 빈 Git 변경 내용 사전 차단 기능은 미구현
 - GitHub에 PR을 자동 등록하는 기능은 미구현
 
->## 8. 검증 (Validation)
+<br><br>
+
+>## 9. 검증 (Validation)
+
+##### AI가 생성한 Commit 메시지와 Pull Request 설명이 정해진 작성 규칙을 충족하는지 검사하는 기능을 구현했습니다.
 
 #### ① 구현 파일: validator.py
-
-##### AI가 생성한 Commit 메시지와 PR 설명이 프로젝트의 표준을 준수하는지 검증합니다.
-
-- validator.py : AI 생성 내용 검증
-- 커밋 메시지 형식 검증
-- PR 설명 구조 검증
-- 메시지 길이 검증
-- 필수 요소 포함 여부 검증
+- validator.py : AI 생성 결과의 형식과 길이 검증
+- Commit 메시지 제목 길이 검사
+- Pull Request 제목 길이 검사
+- Pull Request 설명의 필수 항목 및 bullet point 개수 검사
 
 #### ② Commit 메시지 검증
 
 ```python
 def validate_commit_message(message):
-    """Commit 메시지가 Conventional Commits 형식을 준수하는지 검증한다."""
-    
-    lines = message.strip().split('\n')
-    
-    if not lines:
-        return False, "커밋 메시지가 비어있습니다."
-    
-    subject = lines[0]
-    
-    # 50자 이내 확인
-    if len(subject) > 50:
-        return False, f"주제라인이 50자를 초과했습니다. ({len(subject)}자)"
-    
-    # Conventional Commits 형식 확인
-    if ':' not in subject:
-        return False, "type(scope): subject 형식을 따르지 않습니다."
-    
-    # 본문 확인 (3줄 이상이면 2번째 라인은 공백이어야 함)
-    if len(lines) > 2 and lines[1].strip() != '':
-        return False, "주제라인과 본문 사이에 공백 라인이 필요합니다."
-    
-    return True, "유효한 커밋 메시지입니다."
+    """Commit 메시지의 제목 길이를 검사한다."""
+
+    if not message.strip(): # 메시지가 비어 있으면 False 반환
+        return False
+
+    title = message.splitlines()[0].strip() # 첫 번째 줄을 제목으로 추출
+
+    if len(title) > 72: # 제목이 72자를 초과하면 False
+        return False
+
+    return True # 모든 조건을 통과하면 True 반환
 ```
 
-**Commit 메시지 검증 테스트**
+- 제목 테스트(정상적인, 72자를 초과, 빈 메시지) 
+```zsh
+((.venv) ) son1732321732@c4r3s8 ai_api % python3 -c "from validator import validate_commit_message; print(validate_commit_message('feat: 로그인 기능 추가'))"
+True
+((.venv) ) son1732321732@c4r3s8 ai_api % python3 -c "from validator import validate_commit_message; print(validate_commit_message('feat: ' + '로그인기능추가' * 10))"
+False
+((.venv) ) son1732321732@c4r3s8 ai_api % python3 -c "from validator import validate_commit_message; print(validate_commit_message(''))"
+False
+```
 
-| 테스트 | 메시지 | 결과 |
-|---|---|---|
-| 유효한 메시지 | `feat: AI API 통합 기능 추가` | ✓ 통과 |
-| 50자 초과 | `feat: 이것은 50자를 초과하는 아주 긴 커밋 메시지입니다 정말로요` | ✗ 실패 |
-| 형식 오류 | `AI API 통합 기능 추가` | ✗ 실패 |
-| 공백 라인 누락 | `feat: 추가`<br>`본문 내용` | ✗ 실패 |
+#### ③ Pull Request 제목 검증
 
-#### ③ PR 설명 검증
+```python
+def validate_pr_title(title):
+    """Pull Request 제목의 길이를 검사한다."""
+
+    if not title.strip():  # PR 제목이 비어 있으면 False 반환
+        return False
+
+    if len(title.strip()) > 80:  # PR 제목이 80자를 초과하면 False 반환
+        return False
+
+    return True  # 모든 조건을 통과하면 True 반환
+```
+
+- PR 제목 테스트(정상적인, 80자를 초과)
+```zsh
+((.venv) ) son1732321732@c4r3s8 ai_api % python3 -c "from validator import validate_pr_title; print(validate_pr_title('사용자 로그인 기능 구현'))"
+True
+((.venv) ) son1732321732@c4r3s8 ai_api % python3 -c "from validator import validate_pr_title; print(validate_pr_title('로그인기능 추가' * 12))"
+False
+```
+
+#### ④ Pull Request 설명 검증
 
 ```python
 def validate_pr_description(description):
-    """PR 설명이 필요한 구조를 가지는지 검증한다."""
-    
-    required_sections = ['## 개요', '## 변경 항목', '## 테스트 계획']
-    
-    for section in required_sections:
+    """PR 설명의 필수 항목과 bullet point 개수를 검사한다."""
+
+    # PR 설명에 반드시 포함되어야 하는 세 가지 항목
+    required_sections = [
+        "## Why",
+        "## What",
+        "## How to Test"
+    ]
+
+    # 필수 항목을 하나씩 검사 (i는 순서 번호, section은 항목 제목)
+    for i, section in enumerate(required_sections):
+
+        # 필수 항목이 설명에 없으면 False 반환
         if section not in description:
-            return False, f"필수 섹션이 누락되었습니다: {section}"
-    
-    # 개요 섹션 길이 확인
-    if len(description) < 50:
-        return False, "PR 설명이 너무 짧습니다."
-    
-    return True, "유효한 PR 설명입니다."
+            return False
+
+        # 해당 항목 제목 다음부터의 내용을 추출
+        section_content = description.split(section, 1)[1]
+
+        # 마지막 항목이 아니라면 다음 항목 제목 전까지만 내용 추출
+        if i < len(required_sections) - 1:
+            next_section = required_sections[i + 1]  # 다음 항목 제목 가져오기
+            section_content = section_content.split(next_section, 1)[0]
+
+        # 해당 항목에서 '- '로 시작하는 bullet point 개수 계산
+        bullet_count = sum(
+            1 for line in section_content.splitlines()
+            if line.strip().startswith("- ")
+        )
+
+        # bullet point가 3개 미만이면 False 반환
+        if bullet_count < 3:
+            return False
+
+    # 모든 필수 항목과 bullet point 개수 조건을 통과하면 True 반환
+    return True
 ```
 
-**PR 설명 검증 테스트**
+- PR 필수 항목 테스트 
+```zsh
+((.venv) ) son1732321732@c4r3s8 ai_api % python3 -c "from validator import validate_pr_description; description='## Why\n- 이유\n## What\n- 변경 내용\n## How to Test\n- 테스트 방법'; print(validate_pr_description(description))"
+True
 
-| 테스트 | 결과 |
-|---|---|
-| 모든 필수 섹션 포함 | ✓ 통과 |
-| 필수 섹션 누락 | ✗ 실패 |
-| 최소 길이 미만 | ✗ 실패 |
+((.venv) ) son1732321732@c4r3s8 ai_api % python3 -c "from validator import validate_pr_description; description='## Why\n- 이유\n## How to Test\n- 테스트 방법'; print(validate_pr_description(description))"
 
-#### ④ 검증 결과 요약
+False
+```
 
-| 항목 | 테스트 개수 | 성공 | 실패 |
-|---|---|---|---|
-| Commit 메시지 검증 | 4 | 1 | 3 |
-| PR 설명 검증 | 3 | 1 | 2 |
-| **전체** | **7** | **2** | **5** |
+#### ⑤ 문법 검사
+
+```zsh
+((.venv) ) son1732321732@c4r3s8 ai_api % python3 -m py_compile validator.py
+((.venv) ) son1732321732@c4r3s8 ai_api % 
+```
+
+#### ⑥ 기능 테스트
+- PR Bullet point 개수 검증
+```zsh
+((.venv) ) son1732321732@c4r3s8 ai_api % python3 -c 'from validator import validate_pr_description; text = """## Why
+- 이유 1
+- 이유 2
+- 이유 3
+
+## What
+- 변경 1
+- 변경 2
+- 변경 3
+
+## How to Test
+- 테스트 1
+- 테스트 2
+- 테스트 3
+"""; print(validate_pr_description(text))'
+True
+((.venv) ) son1732321732@c4r3s8 ai_api % python3 -c 'from validator import validate_pr_description; text = """
+## Why
+- 이유 1
+- 이유 2
+- 이유 3
+
+## What
+- 변경 1
+- 변경 2
+
+## How to Test
+- 테스트 1
+- 테스트 2
+- 테스트 3
+"""; print(validate_pr_description(text))'
+False
+((.venv) ) son1732321732@c4r3s8 ai_api % python3 -c 'from validator import validate_pr_description; text = """## Why
+- 이유 1
+- 이유 2
+- 이유 3
+
+## What
+- 변경 1
+- 변경 2
+- 변경 3
+"""; print(validate_pr_description(text))'
+False
+```
+
+#### ⑦ 테스트 결과
+- Commit 메시지 제목 길이 및 빈 문자열 검사 기능 구현
+- PR 제목 길이 및 빈 문자열 검사 기능 구현
+- PR 설명의 필수 항목 존재 여부 검사 기능 구현
+- 각 항목의 bullet point 최소 3개 여부 검사 기능 구현
+- 문법 검사 및 PR 설명 검증 테스트 통과
 
 <br><br>
 
