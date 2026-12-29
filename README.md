@@ -147,6 +147,8 @@ Claude 응답:
 ```
 ![Claude API 연결 테스트](images/claude-api-success.png)
 
+![Claude API 연결 구조](images/test_api.png)
+
 <br><br>
 
 >## 3. 프로젝트 구조 확인
